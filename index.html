@@ -44,6 +44,7 @@
 
   <div class="bar">
     <label>Fiscal year: <select id="year"></select></label>
+    <label>Asset class: <select id="cls"></select></label>
     <span id="tie" class="badge"></span>
     <label style="margin-left:auto;font-size:13px;color:var(--muted)">Load your own CSV:
       <input type="file" id="file" accept=".csv">
@@ -77,14 +78,29 @@ function setupYears() {
   sel.innerHTML = years.map(y => `<option>${y}</option>`).join("");
   sel.value = years[years.length - 1];
   sel.onchange = render;
+  setupClasses();
+}
+
+function setupClasses() {
+  const classes = [...new Set(assets.map(a => a.cls))].sort();
+  const sel = document.getElementById("cls");
+  sel.innerHTML = ["All classes", ...classes].map(c => `<option>${c}</option>`).join("");
+  sel.value = "All classes";
+  sel.onchange = render;
 }
 
 function render() {
   const year = Number(document.getElementById("year").value);
-  const { rows, total, tiesOut } = rollForward(assets, year);
+  const result = rollForward(assets, year);
+  const cls = document.getElementById("cls").value;
+  const one = cls !== "All classes" ? result.rows.find(r => r.cls === cls) : null;
+  // One class selected: show only that class. Otherwise show all classes + total.
+  const rows = one ? [one] : result.rows;
+  const total = one || result.total;
+  const tiesOut = one ? one.tiesOut : result.tiesOut;
 
   const tie = document.getElementById("tie");
-  tie.textContent = tiesOut ? "✓ Roll-forward ties to asset register" : "✗ Does not tie - investigate";
+  tie.textContent = tiesOut ? (one ? "✓ " + cls + " roll-forward ties to asset register" : "✓ Roll-forward ties to asset register") : (one ? "✗ " + cls + " does not tie - investigate" : "✗ Does not tie - investigate");
   tie.className = "badge " + (tiesOut ? "ok" : "bad");
 
   document.getElementById("tiles").innerHTML = [
@@ -112,7 +128,7 @@ function render() {
   const line = (r, cls="") => `<tr class="${cls}"><td>${r.cls}</td>${cols.map(([,k]) => `<td>${fmt(r[k])}</td>`).join("")}</tr>`;
   document.getElementById("table").innerHTML =
     `<tr><th>Asset class</th>${cols.map(([h]) => `<th>${h}</th>`).join("")}</tr>` +
-    rows.map(r => line(r)).join("") + line(total, "total");
+    rows.map(r => line(r)).join("") + (one ? "" : line(total, "total"));
 }
 
 function load(text) {

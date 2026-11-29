@@ -16,6 +16,16 @@ for (let year = 2021; year <= 2025; year++) {
   if (!tiesOut || Math.abs(cost - total.endCost) > 0.01) failed = true;
 }
 
+// Every class must tie out on its own, not just the total
+for (let year = 2021; year <= 2025; year++) {
+  for (const r of rollForward(assets, year).rows) {
+    if (!r.tiesOut) {
+      console.log(`${year}: ${r.cls} does not tie out`);
+      failed = true;
+    }
+  }
+}
+
 // Beginning balance of year N must equal ending balance of year N-1
 for (let year = 2022; year <= 2025; year++) {
   const prev = rollForward(assets, year - 1).total;
