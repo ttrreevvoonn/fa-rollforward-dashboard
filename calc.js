@@ -84,10 +84,14 @@ function rollForward(assets, year) {
     r.endCost = r.begCost + r.additions - r.disposals;
     r.endAD = r.begAD + r.depExp - r.dispAD;
     r.nbv = r.endCost - r.endAD;
+    // Per-class tie-out against the balance built straight from the register
+    r.tiesOut =
+      Math.abs(r.endCost - r.checkCost) < 0.01 &&
+      Math.abs(r.endAD - r.checkAD) < 0.01;
   }
 
   const total = rows.reduce((t, r) => {
-    for (const k of Object.keys(r)) if (k !== "cls") t[k] = (t[k] || 0) + r[k];
+    for (const k of Object.keys(r)) if (k !== "cls" && k !== "tiesOut") t[k] = (t[k] || 0) + r[k];
     return t;
   }, { cls: "Total" });
 
