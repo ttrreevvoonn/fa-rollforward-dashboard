@@ -26,5 +26,17 @@ for (let year = 2022; year <= 2025; year++) {
   }
 }
 
+// Useful-life policy: Computer Equipment moved from 36 to 72 months, but only
+// for assets placed in service in 2025 or later. Older assets (including any
+// already fully depreciated) must keep 36 months.
+for (const a of assets) {
+  if (a.cls !== "Computer Equipment") continue;
+  const expected = Math.floor(a.inMi / 12) >= 2025 ? 72 : 36;
+  if (a.life !== expected) {
+    console.log(`${a.id}: useful life ${a.life}, expected ${expected}`);
+    failed = true;
+  }
+}
+
 console.log(failed ? "FAILED" : "All checks passed");
 process.exit(failed ? 1 : 0);
