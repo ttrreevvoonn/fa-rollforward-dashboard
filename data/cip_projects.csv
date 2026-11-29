@@ -1,0 +1,132 @@
+project_id,project_name,target_class,cost_date,cost_type,amount,cip_in_service_date
+CIP-001,Office buildout - Floor 3,Leasehold Improvements,2021-03-01,Soft costs,19120.64,2021-11-01
+CIP-001,Office buildout - Floor 3,Leasehold Improvements,2021-04-01,Soft costs,27555.35,2021-11-01
+CIP-001,Office buildout - Floor 3,Leasehold Improvements,2021-05-01,Soft costs,27760.10,2021-11-01
+CIP-001,Office buildout - Floor 3,Leasehold Improvements,2021-05-01,Construction costs,70840.03,2021-11-01
+CIP-001,Office buildout - Floor 3,Leasehold Improvements,2021-06-01,Soft costs,18758.01,2021-11-01
+CIP-001,Office buildout - Floor 3,Leasehold Improvements,2021-06-01,Construction costs,42824.52,2021-11-01
+CIP-001,Office buildout - Floor 3,Leasehold Improvements,2021-07-01,Construction costs,57488.60,2021-11-01
+CIP-001,Office buildout - Floor 3,Leasehold Improvements,2021-08-01,Construction costs,57103.70,2021-11-01
+CIP-001,Office buildout - Floor 3,Leasehold Improvements,2021-09-01,Construction costs,66797.07,2021-11-01
+CIP-001,Office buildout - Floor 3,Leasehold Improvements,2021-10-01,Construction costs,58806.92,2021-11-01
+CIP-002,Production line expansion A,Production Equipment,2021-09-01,Soft costs,15047.00,2022-05-01
+CIP-002,Production line expansion A,Production Equipment,2021-10-01,Soft costs,20735.91,2022-05-01
+CIP-002,Production line expansion A,Production Equipment,2021-11-01,Soft costs,13083.20,2022-05-01
+CIP-002,Production line expansion A,Production Equipment,2021-11-01,Equipment & installation,47629.55,2022-05-01
+CIP-002,Production line expansion A,Production Equipment,2021-12-01,Soft costs,18234.75,2022-05-01
+CIP-002,Production line expansion A,Production Equipment,2021-12-01,Equipment & installation,47568.79,2022-05-01
+CIP-002,Production line expansion A,Production Equipment,2022-01-01,Equipment & installation,43453.42,2022-05-01
+CIP-002,Production line expansion A,Production Equipment,2022-02-01,Soft costs,15223.00,2022-05-01
+CIP-002,Production line expansion A,Production Equipment,2022-02-01,Equipment & installation,52589.34,2022-05-01
+CIP-002,Production line expansion A,Production Equipment,2022-03-01,Equipment & installation,47276.13,2022-05-01
+CIP-002,Production line expansion A,Production Equipment,2022-04-01,Equipment & installation,38413.06,2022-05-01
+CIP-003,Internal billing platform,Capitalized Software,2022-01-01,Capitalized labor,7932.67,2022-10-01
+CIP-003,Internal billing platform,Capitalized Software,2022-02-01,Capitalized labor,10467.79,2022-10-01
+CIP-003,Internal billing platform,Capitalized Software,2022-03-01,Capitalized labor,12551.53,2022-10-01
+CIP-003,Internal billing platform,Capitalized Software,2022-03-01,Third-party services,20008.74,2022-10-01
+CIP-003,Internal billing platform,Capitalized Software,2022-04-01,Capitalized labor,11591.50,2022-10-01
+CIP-003,Internal billing platform,Capitalized Software,2022-04-01,Third-party services,31228.32,2022-10-01
+CIP-003,Internal billing platform,Capitalized Software,2022-05-01,Third-party services,25486.53,2022-10-01
+CIP-003,Internal billing platform,Capitalized Software,2022-06-01,Capitalized labor,14024.28,2022-10-01
+CIP-003,Internal billing platform,Capitalized Software,2022-06-01,Third-party services,21380.01,2022-10-01
+CIP-003,Internal billing platform,Capitalized Software,2022-07-01,Third-party services,22056.45,2022-10-01
+CIP-003,Internal billing platform,Capitalized Software,2022-08-01,Third-party services,23970.34,2022-10-01
+CIP-003,Internal billing platform,Capitalized Software,2022-09-01,Capitalized labor,12061.04,2022-10-01
+CIP-003,Internal billing platform,Capitalized Software,2022-09-01,Third-party services,28802.82,2022-10-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2022-06-01,Soft costs,43205.29,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2022-07-01,Soft costs,39712.98,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2022-08-01,Soft costs,53336.15,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2022-09-01,Soft costs,32276.59,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2022-09-01,Construction costs,74877.83,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2022-10-01,Soft costs,53639.46,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2022-10-01,Construction costs,78668.16,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2022-11-01,Construction costs,49624.07,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2022-12-01,Soft costs,28127.96,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2022-12-01,Construction costs,51128.81,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2023-01-01,Construction costs,104756.78,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2023-02-01,Soft costs,43913.91,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2023-02-01,Construction costs,78082.58,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2023-03-01,Construction costs,62651.35,2023-05-01
+CIP-004,Studio soundstage buildout,Leasehold Improvements,2023-04-01,Construction costs,88106.91,2023-05-01
+CIP-005,Edit bay equipment install,Production Equipment,2023-02-01,Soft costs,14481.56,2023-09-01
+CIP-005,Edit bay equipment install,Production Equipment,2023-03-01,Soft costs,14632.87,2023-09-01
+CIP-005,Edit bay equipment install,Production Equipment,2023-04-01,Soft costs,20153.58,2023-09-01
+CIP-005,Edit bay equipment install,Production Equipment,2023-04-01,Equipment & installation,41693.41,2023-09-01
+CIP-005,Edit bay equipment install,Production Equipment,2023-05-01,Equipment & installation,31435.11,2023-09-01
+CIP-005,Edit bay equipment install,Production Equipment,2023-06-01,Equipment & installation,25383.05,2023-09-01
+CIP-005,Edit bay equipment install,Production Equipment,2023-07-01,Equipment & installation,30045.59,2023-09-01
+CIP-005,Edit bay equipment install,Production Equipment,2023-08-01,Equipment & installation,39226.80,2023-09-01
+CIP-006,Content tools platform,Capitalized Software,2023-07-01,Capitalized labor,13250.35,2024-04-01
+CIP-006,Content tools platform,Capitalized Software,2023-08-01,Capitalized labor,11696.99,2024-04-01
+CIP-006,Content tools platform,Capitalized Software,2023-09-01,Capitalized labor,11413.20,2024-04-01
+CIP-006,Content tools platform,Capitalized Software,2023-09-01,Third-party services,17541.65,2024-04-01
+CIP-006,Content tools platform,Capitalized Software,2023-10-01,Capitalized labor,15743.20,2024-04-01
+CIP-006,Content tools platform,Capitalized Software,2023-10-01,Third-party services,30178.92,2024-04-01
+CIP-006,Content tools platform,Capitalized Software,2023-11-01,Third-party services,28512.71,2024-04-01
+CIP-006,Content tools platform,Capitalized Software,2023-12-01,Third-party services,37441.82,2024-04-01
+CIP-006,Content tools platform,Capitalized Software,2024-01-01,Third-party services,27676.75,2024-04-01
+CIP-006,Content tools platform,Capitalized Software,2024-02-01,Third-party services,35306.29,2024-04-01
+CIP-006,Content tools platform,Capitalized Software,2024-03-01,Third-party services,29295.57,2024-04-01
+CIP-007,HQ lobby renovation,Leasehold Improvements,2024-01-01,Soft costs,29830.79,2024-09-01
+CIP-007,HQ lobby renovation,Leasehold Improvements,2024-02-01,Soft costs,28465.25,2024-09-01
+CIP-007,HQ lobby renovation,Leasehold Improvements,2024-03-01,Soft costs,19199.83,2024-09-01
+CIP-007,HQ lobby renovation,Leasehold Improvements,2024-03-01,Construction costs,60005.22,2024-09-01
+CIP-007,HQ lobby renovation,Leasehold Improvements,2024-04-01,Soft costs,15270.73,2024-09-01
+CIP-007,HQ lobby renovation,Leasehold Improvements,2024-04-01,Construction costs,51815.99,2024-09-01
+CIP-007,HQ lobby renovation,Leasehold Improvements,2024-05-01,Construction costs,45546.24,2024-09-01
+CIP-007,HQ lobby renovation,Leasehold Improvements,2024-06-01,Construction costs,61749.66,2024-09-01
+CIP-007,HQ lobby renovation,Leasehold Improvements,2024-07-01,Construction costs,57327.83,2024-09-01
+CIP-007,HQ lobby renovation,Leasehold Improvements,2024-08-01,Construction costs,29314.63,2024-09-01
+CIP-008,Furniture refresh - Building B,Furniture & Fixtures,2024-05-01,Soft costs,2846.11,2024-11-01
+CIP-008,Furniture refresh - Building B,Furniture & Fixtures,2024-06-01,Soft costs,3495.58,2024-11-01
+CIP-008,Furniture refresh - Building B,Furniture & Fixtures,2024-07-01,Soft costs,2370.66,2024-11-01
+CIP-008,Furniture refresh - Building B,Furniture & Fixtures,2024-07-01,Construction costs,8386.29,2024-11-01
+CIP-008,Furniture refresh - Building B,Furniture & Fixtures,2024-08-01,Construction costs,6716.61,2024-11-01
+CIP-008,Furniture refresh - Building B,Furniture & Fixtures,2024-09-01,Soft costs,2100.60,2024-11-01
+CIP-008,Furniture refresh - Building B,Furniture & Fixtures,2024-09-01,Construction costs,7451.58,2024-11-01
+CIP-008,Furniture refresh - Building B,Furniture & Fixtures,2024-10-01,Construction costs,4665.17,2024-11-01
+CIP-009,Production line expansion B,Production Equipment,2024-10-01,Soft costs,25935.35,2025-07-01
+CIP-009,Production line expansion B,Production Equipment,2024-11-01,Soft costs,16763.67,2025-07-01
+CIP-009,Production line expansion B,Production Equipment,2024-12-01,Soft costs,23034.05,2025-07-01
+CIP-009,Production line expansion B,Production Equipment,2024-12-01,Equipment & installation,50462.33,2025-07-01
+CIP-009,Production line expansion B,Production Equipment,2025-01-01,Soft costs,28666.96,2025-07-01
+CIP-009,Production line expansion B,Production Equipment,2025-01-01,Equipment & installation,47660.83,2025-07-01
+CIP-009,Production line expansion B,Production Equipment,2025-02-01,Equipment & installation,30399.97,2025-07-01
+CIP-009,Production line expansion B,Production Equipment,2025-03-01,Equipment & installation,44791.00,2025-07-01
+CIP-009,Production line expansion B,Production Equipment,2025-04-01,Equipment & installation,57117.83,2025-07-01
+CIP-009,Production line expansion B,Production Equipment,2025-05-01,Equipment & installation,49407.88,2025-07-01
+CIP-009,Production line expansion B,Production Equipment,2025-06-01,Soft costs,16345.18,2025-07-01
+CIP-009,Production line expansion B,Production Equipment,2025-06-01,Equipment & installation,44954.60,2025-07-01
+CIP-010,Analytics data platform,Capitalized Software,2024-11-01,Capitalized labor,20499.33,
+CIP-010,Analytics data platform,Capitalized Software,2024-12-01,Capitalized labor,19511.93,
+CIP-010,Analytics data platform,Capitalized Software,2025-01-01,Capitalized labor,15056.66,
+CIP-010,Analytics data platform,Capitalized Software,2025-02-01,Capitalized labor,10013.20,
+CIP-010,Analytics data platform,Capitalized Software,2025-03-01,Capitalized labor,17022.66,
+CIP-010,Analytics data platform,Capitalized Software,2025-03-01,Third-party services,40441.34,
+CIP-010,Analytics data platform,Capitalized Software,2025-04-01,Capitalized labor,18401.26,
+CIP-010,Analytics data platform,Capitalized Software,2025-04-01,Third-party services,39960.39,
+CIP-010,Analytics data platform,Capitalized Software,2025-05-01,Capitalized labor,12672.05,
+CIP-010,Analytics data platform,Capitalized Software,2025-05-01,Third-party services,27888.94,
+CIP-010,Analytics data platform,Capitalized Software,2025-06-01,Third-party services,30480.74,
+CIP-010,Analytics data platform,Capitalized Software,2025-07-01,Capitalized labor,9169.58,
+CIP-010,Analytics data platform,Capitalized Software,2025-07-01,Third-party services,20547.21,
+CIP-010,Analytics data platform,Capitalized Software,2025-08-01,Third-party services,19233.01,
+CIP-010,Analytics data platform,Capitalized Software,2025-09-01,Third-party services,26481.67,
+CIP-010,Analytics data platform,Capitalized Software,2025-10-01,Third-party services,18618.97,
+CIP-010,Analytics data platform,Capitalized Software,2025-11-01,Third-party services,25866.24,
+CIP-010,Analytics data platform,Capitalized Software,2025-12-01,Third-party services,25825.03,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-03-01,Soft costs,22655.69,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-04-01,Soft costs,44168.34,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-05-01,Soft costs,34362.07,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-06-01,Soft costs,40428.40,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-06-01,Construction costs,47002.31,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-07-01,Soft costs,33009.96,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-07-01,Construction costs,61547.59,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-08-01,Construction costs,70107.42,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-09-01,Construction costs,42614.44,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-10-01,Construction costs,49165.68,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-11-01,Construction costs,41352.30,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-12-01,Construction costs,82626.98,
+CIP-012,New studio lot design,Leasehold Improvements,2025-10-01,Soft costs,19229.13,
+CIP-012,New studio lot design,Leasehold Improvements,2025-11-01,Construction costs,30032.94,
+CIP-012,New studio lot design,Leasehold Improvements,2025-12-01,Construction costs,52090.14,
