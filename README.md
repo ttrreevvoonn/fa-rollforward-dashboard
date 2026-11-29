@@ -12,9 +12,11 @@ and checks that it ties out.
 |---|---|
 | `index.html` | The dashboard (what people see) |
 | `calc.js` | The accounting logic: depreciation and roll-forward |
-| `data/assets.csv` | Fake asset register |
+| `data/assets.csv` | Fake asset register (subledger listing). Assets created from a CIP project carry its `cip_project_id` |
+| `data/cip_projects.csv` | Fake CIP cost detail by project. `cip_in_service_date` is blank while a project is still open |
 | `scripts/generate_data.py` | Regenerates the fake data |
 | `test_calc.js` | Checks the roll-forward ties out for every year |
+| `test_cip_data.js` | Checks the fake CIP data matches the subledger (cost, class, in-service date) |
 
 ## Run it locally
 
@@ -29,6 +31,7 @@ Or open `index.html` and use the "Load your own CSV" button.
 
 ```bash
 node test_calc.js
+node test_cip_data.js
 ```
 
 ## Accounting conventions

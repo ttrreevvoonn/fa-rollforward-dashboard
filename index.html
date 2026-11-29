@@ -46,29 +46,38 @@
     <label>Fiscal year: <select id="year"></select></label>
     <label>Asset class: <select id="cls"></select></label>
     <span id="tie" class="badge"></span>
-    <label style="margin-left:auto;font-size:13px;color:var(--muted)">Load your own CSV:
+    <label style="margin-left:auto;font-size:13px;color:var(--muted)">Load your own asset CSV:
       <input type="file" id="file" accept=".csv">
+    </label>
+    <label style="font-size:13px;color:var(--muted)">Load your own CIP CSV:
+      <input type="file" id="cipfile" accept=".csv">
     </label>
   </div>
   <div id="msg"></div>
 
   <div class="tiles" id="tiles"></div>
 
-  <div class="card">
+  <div class="card" id="chart-card">
     <h2>Additions vs. disposals by asset class (at cost)</h2>
     <div class="legend"><span class="dot" style="background:var(--add)"></span>Additions
       <span class="dot" style="background:var(--disp)"></span>Disposals</div>
     <div id="chart"></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="top-card">
     <h2 id="top-title">Top 10 additions</h2>
     <table id="top"></table>
   </div>
 
-  <div class="card">
+  <div class="card" id="table-card">
     <h2>Roll-forward by asset class</h2>
     <table id="table"></table>
+  </div>
+
+  <div class="card" id="cip-card">
+    <h2 id="cip-title">CIP roll-forward</h2>
+    <div class="legend" id="cip-note"></div>
+    <table id="cip"></table>
   </div>
 </main>
 
@@ -76,6 +85,7 @@
 <script>
 const fmt = n => n.toLocaleString("en-US", { style:"currency", currency:"USD", maximumFractionDigits:0 });
 let assets = [];
+let cipLines = [];
 
 function setupYears() {
   const years = [...new Set(assets.map(a => Math.floor(a.inMi / 12)))].sort();
@@ -89,8 +99,11 @@ function setupYears() {
 function setupClasses() {
   const classes = [...new Set(assets.map(a => a.cls))].sort();
   const sel = document.getElementById("cls");
-  sel.innerHTML = ["All classes", ...classes].map(c => `<option>${c}</option>`).join("");
-  sel.value = "All classes";
+  const keep = sel.value;
+  // "CIP" is a balance-sheet bucket, not a depreciable class: it goes last
+  sel.innerHTML = ["All classes", ...classes, ...(cipLines.length ? ["CIP"] : [])]
+    .map(c => `<option>${c}</option>`).join("");
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : "All classes";
   sel.onchange = render;
 }
 
@@ -98,11 +111,15 @@ function render() {
   const year = Number(document.getElementById("year").value);
   const result = rollForward(assets, year);
   const cls = document.getElementById("cls").value;
+  if (cls === "CIP") return renderCip(year);
+  for (const id of ["chart-card", "top-card", "table-card"]) document.getElementById(id).style.display = "";
   const one = cls !== "All classes" ? result.rows.find(r => r.cls === cls) : null;
   // One class selected: show only that class. Otherwise show all classes + total.
   const rows = one ? [one] : result.rows;
   const total = one || result.total;
-  const tiesOut = one ? one.tiesOut : result.tiesOut;
+  const cipResult = !one && cipLines.length ? cipRollForward(cipLines, assets, year) : null;
+  // All classes also needs the CIP roll-forward to tie
+  const tiesOut = one ? one.tiesOut : result.tiesOut && (!cipResult || cipResult.tiesOut);
 
   const tie = document.getElementById("tie");
   tie.textContent = tiesOut ? (one ? "✓ " + cls + " roll-forward ties to asset register" : "✓ Roll-forward ties to asset register") : (one ? "✗ " + cls + " does not tie - investigate" : "✗ Does not tie - investigate");
@@ -144,6 +161,51 @@ function render() {
   document.getElementById("table").innerHTML =
     `<tr><th>Asset class</th>${cols.map(([h]) => `<th>${h}</th>`).join("")}</tr>` +
     rows.map(r => line(r)).join("") + (one ? "" : line(total, "total"));
+
+  // CIP roll-forward card: shown with "All classes" (one class = no CIP card)
+  document.getElementById("cip-card").style.display = cipResult ? "" : "none";
+  if (cipResult) fillCipTable(cipResult, year);
+}
+
+const cipFmtMonth = mi => `${Math.floor(mi / 12)}-${String(mi % 12 + 1).padStart(2, "0")}`;
+
+function fillCipTable(res, year) {
+  document.getElementById("cip-title").textContent = `CIP roll-forward - ${year}`;
+  document.getElementById("cip-note").textContent =
+    "No depreciation while in CIP. Transfers to in service move the project's total cost out of CIP " +
+    "and create a subledger asset in the target class. " +
+    `Transfers out ${fmt(res.total.transfers)} vs. subledger assets created from CIP ${fmt(res.subledgerIn)}` +
+    (res.transfersTie ? " (ties)." : " (DOES NOT TIE).");
+  const cols = [["Beg. balance","beg"],["Spend","spend"],["Transfers to in service","transfers"],["End balance","end"]];
+  const line = (r, cls = "") => `<tr class="${cls}"><td>${r.pid ? r.pid + " - " : ""}${r.name}</td>` +
+    `<td style="text-align:left">${r.cls}</td>` +
+    `<td style="text-align:left">${r.pid ? (r.status === "In service" ? "In service " + cipFmtMonth(r.inSvcMi) : "Open") : ""}</td>` +
+    cols.map(([, k]) => `<td>${fmt(r[k])}</td>`).join("") + `</tr>`;
+  document.getElementById("cip").innerHTML =
+    `<tr><th>Project</th><th style="text-align:left">Target class</th><th style="text-align:left">Status</th>${cols.map(([h]) => `<th>${h}</th>`).join("")}</tr>` +
+    (res.rows.length ? res.rows.map(r => line(r)).join("") + line(res.total, "total")
+      : `<tr><td style="text-align:left;color:var(--muted)">No CIP activity in ${year}.</td></tr>`);
+}
+
+function renderCip(year) {
+  const res = cipRollForward(cipLines, assets, year);
+  for (const id of ["chart-card", "top-card", "table-card"]) document.getElementById(id).style.display = "none";
+  document.getElementById("cip-card").style.display = "";
+
+  const tie = document.getElementById("tie");
+  tie.textContent = res.tiesOut
+    ? "✓ CIP roll-forward ties to cost detail and subledger transfers"
+    : "✗ CIP does not tie - investigate";
+  tie.className = "badge " + (res.tiesOut ? "ok" : "bad");
+
+  document.getElementById("tiles").innerHTML = [
+    ["Beginning CIP balance", res.total.beg],
+    ["CIP spend", res.total.spend],
+    ["Transferred to in service", res.total.transfers],
+    ["Ending CIP balance", res.total.end],
+  ].map(([l, v]) => `<div class="tile"><div class="label">${l}</div><div class="value">${fmt(v)}</div></div>`).join("");
+
+  fillCipTable(res, year);
 }
 
 function load(text) {
@@ -157,15 +219,33 @@ function load(text) {
   }
 }
 
+function loadCip(text) {
+  try {
+    cipLines = parseCipCsv(text);
+    document.getElementById("msg").textContent = "";
+    if (assets.length) { setupClasses(); render(); }
+  } catch (e) {
+    document.getElementById("msg").textContent = "Could not read that CIP CSV: " + e.message;
+  }
+}
+
+const getText = path => fetch(path).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
+
 // Load the sample data. This works on GitHub Pages or a local server.
-fetch("data/assets.csv")
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+getText("data/cip_projects.csv").catch(() => "")   // no CIP file: just no CIP view
+  .then(t => { if (t) cipLines = parseCipCsv(t); })
+  .then(() => getText("data/assets.csv"))
   .then(load)
   .catch(() => {
     document.getElementById("msg").textContent =
       "Could not auto-load data/assets.csv (this happens when you double-click the file). " +
       "Use the 'Load your own CSV' button and pick data/assets.csv, or run: python3 -m http.server";
   });
+
+document.getElementById("cipfile").onchange = e => {
+  const f = e.target.files[0];
+  if (f) f.text().then(loadCip);
+};
 
 document.getElementById("file").onchange = e => {
   const f = e.target.files[0];
