@@ -103,6 +103,16 @@ function rollForward(assets, year) {
   return { rows, total, tiesOut };
 }
 
+// The largest additions (by cost) placed in service during a fiscal year.
+// cls = "All classes" (or omitted) means every class. Ties sort by asset id.
+function topAdditions(assets, year, cls, limit = 10) {
+  return assets
+    .filter(a => Math.floor(a.inMi / 12) === year)
+    .filter(a => !cls || cls === "All classes" || a.cls === cls)
+    .sort((x, y) => y.cost - x.cost || x.id.localeCompare(y.id))
+    .slice(0, limit);
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { parseCsv, rollForward };
+  module.exports = { parseCsv, rollForward, topAdditions };
 }
