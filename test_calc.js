@@ -1,7 +1,7 @@
 // Run with:  node test_calc.js
 // Checks that the roll-forward ties to the asset register for every year.
 const fs = require("fs");
-const { parseCsv, rollForward } = require("./calc.js");
+const { parseCsv, rollForward, topAdditions } = require("./calc.js");
 
 const assets = parseCsv(fs.readFileSync("data/assets.csv", "utf8"));
 let failed = false;
@@ -23,6 +23,30 @@ for (let year = 2021; year <= 2025; year++) {
       console.log(`${year}: ${r.cls} does not tie out`);
       failed = true;
     }
+  }
+}
+
+// Top 10 additions: right year, sorted largest first, max 10, matches Additions
+for (let year = 2021; year <= 2025; year++) {
+  for (const cls of ["All classes", ...new Set(assets.map(a => a.cls))]) {
+    const top = topAdditions(assets, year, cls, 10);
+    const pool = assets.filter(a => Math.floor(a.inMi / 12) === year && (cls === "All classes" || a.cls === cls));
+    const sorted = top.every((a, i) => i === 0 || top[i - 1].cost >= a.cost);
+    const expectedLen = Math.min(10, pool.length);
+    const biggest = pool.length ? Math.max(...pool.map(a => a.cost)) : 0;
+    if (!sorted || top.length !== expectedLen || (top.length && top[0].cost !== biggest) ||
+        top.some(a => Math.floor(a.inMi / 12) !== year || (cls !== "All classes" && a.cls !== cls))) {
+      console.log(`${year} ${cls}: top additions list is wrong`);
+      failed = true;
+    }
+  }
+}
+// With all classes, the top-10 list can never exceed the year's total additions
+for (let year = 2021; year <= 2025; year++) {
+  const sum = topAdditions(assets, year, "All classes", 10).reduce((s, a) => s + a.cost, 0);
+  if (sum > rollForward(assets, year).total.additions + 0.01) {
+    console.log(`${year}: top 10 additions exceed total additions`);
+    failed = true;
   }
 }
 

@@ -62,6 +62,11 @@
   </div>
 
   <div class="card">
+    <h2 id="top-title">Top 10 additions</h2>
+    <table id="top"></table>
+  </div>
+
+  <div class="card">
     <h2>Roll-forward by asset class</h2>
     <table id="table"></table>
   </div>
@@ -120,6 +125,16 @@ function render() {
       </div>
       <div style="text-align:right">${fmt(r.additions)}<br>${fmt(r.disposals)}</div>
     </div>`).join("");
+
+  const top = topAdditions(assets, year, cls, 10);
+  document.getElementById("top-title").textContent =
+    `Top 10 additions - ${year}` + (one ? ` - ${cls}` : "");
+  const ym = a => `${Math.floor(a.inMi / 12)}-${String(a.inMi % 12 + 1).padStart(2, "0")}`;
+  document.getElementById("top").innerHTML = top.length
+    ? `<tr><th>#</th><th>Asset ID</th><th>Description</th><th>Asset class</th><th>In service</th><th>Cost</th></tr>` +
+      top.map((a, i) => `<tr><td>${i + 1}</td><td>${a.id}</td><td style="text-align:left">${a.description}</td>` +
+        `<td style="text-align:left">${a.cls}</td><td>${ym(a)}</td><td>${fmt(a.cost)}</td></tr>`).join("")
+    : `<tr><td style="text-align:left;color:var(--muted)">No additions in ${year}${one ? " for " + cls : ""}.</td></tr>`;
 
   const cols = [
     ["Beg. cost","begCost"],["Additions","additions"],["Disposals","disposals"],["End cost","endCost"],
