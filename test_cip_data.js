@@ -44,5 +44,22 @@ for (const [id, lines] of Object.entries(projects)) {
 // Every subledger asset that points at a project must point at a real one
 for (const a of assets) if (a.cip_project_id && !projects[a.cip_project_id]) fail(`${a.asset_id}: unknown project ${a.cip_project_id}`);
 
+// ---- CIP roll-forward (calc.js) ----
+const { parseCsv, parseCipCsv, cipRollForward } = require("./calc.js");
+const cipLines = parseCipCsv(fs.readFileSync("data/cip_projects.csv", "utf8"));
+const subledger = parseCsv(fs.readFileSync("data/assets.csv", "utf8"));
+const results = {};
+for (let year = 2021; year <= 2025; year++) {
+  const r = (results[year] = cipRollForward(cipLines, subledger, year));
+  const t = r.total;
+  // Ending = Beginning + Spend - Transfers to in service
+  if (Math.abs(t.end - (t.beg + t.spend - t.transfers)) > 0.01) fail(`${year}: CIP does not foot`);
+  if (!r.balanceTies) fail(`${year}: CIP ending balance != costs to date on open projects`);
+  if (!r.transfersTie) fail(`${year}: CIP transfers != subledger assets created from CIP`);
+  if (r.rows.some(p => p.end < -0.01)) fail(`${year}: negative CIP balance`);
+  if (year > 2021 && Math.abs(results[year - 1].total.end - t.beg) > 0.01) fail(`${year}: beginning CIP != prior ending`);
+  console.log(`${year}: CIP beg ${t.beg.toFixed(0)}  spend ${t.spend.toFixed(0)}  transfers ${t.transfers.toFixed(0)}  end ${t.end.toFixed(0)}`);
+}
+
 console.log(failed ? "FAILED" : "All CIP data checks passed");
 process.exit(failed ? 1 : 0);

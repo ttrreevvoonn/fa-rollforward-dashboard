@@ -28,6 +28,7 @@ function parseCsv(text) {
       cost: Number(row.cost),
       inMi: monthIndex(row.in_service_date),
       life: Number(row.useful_life_months),
+      cipId: row.cip_project_id || null, // set when the asset was created from a CIP project
       dispMi: row.disposal_date ? monthIndex(row.disposal_date) : null,
     };
   });
@@ -103,6 +104,86 @@ function rollForward(assets, year) {
   return { rows, total, tiesOut };
 }
 
+// ---------------------------------------------------------------------------
+// CIP (construction in progress)
+//
+// Costs sit in the CIP balance with NO depreciation. When a project is placed
+// in service its total cost transfers out of CIP and a subledger asset is
+// created in the target class (assets with a cipId).
+//   Ending CIP = Beginning CIP + Spend - Transfers to in service
+// ---------------------------------------------------------------------------
+function parseCipCsv(text) {
+  const lines = text.trim().split(/\r?\n/);
+  const headers = lines[0].split(",").map(h => h.trim());
+  return lines.slice(1).map(line => {
+    const cells = line.split(",");
+    const row = {};
+    headers.forEach((h, i) => (row[h] = (cells[i] || "").trim()));
+    return {
+      pid: row.project_id,
+      name: row.project_name,
+      cls: row.target_class,
+      costMi: monthIndex(row.cost_date),
+      type: row.cost_type,
+      amount: Number(row.amount),
+      inSvcMi: row.cip_in_service_date ? monthIndex(row.cip_in_service_date) : null,
+    };
+  });
+}
+
+function cipRollForward(cipLines, assets, year) {
+  const begMi = (year - 1) * 12 + 11; // Dec of prior year
+  const endMi = year * 12 + 11;       // Dec of this year
+  const inYear = mi => mi >= year * 12 && mi <= endMi;
+
+  const byProject = {};
+  for (const l of cipLines) {
+    const p = (byProject[l.pid] = byProject[l.pid] || {
+      pid: l.pid, name: l.name, cls: l.cls, inSvcMi: l.inSvcMi, lines: [],
+    });
+    p.lines.push(l);
+  }
+
+  const spentThrough = (p, mi) =>
+    p.lines.reduce((s, l) => s + (l.costMi <= mi ? l.amount : 0), 0);
+
+  const rows = [];
+  let checkEnd = 0; // independent check: costs to date on projects still open
+  for (const p of Object.values(byProject)) {
+    const totalCost = spentThrough(p, Infinity);
+    const transferredBy = mi => (p.inSvcMi !== null && p.inSvcMi <= mi ? totalCost : 0);
+
+    const beg = spentThrough(p, begMi) - transferredBy(begMi);
+    const spend = spentThrough(p, endMi) - spentThrough(p, begMi);
+    const transfers = p.inSvcMi !== null && inYear(p.inSvcMi) ? totalCost : 0;
+    const end = beg + spend - transfers;
+
+    if (!(p.inSvcMi !== null && p.inSvcMi <= endMi)) checkEnd += spentThrough(p, endMi);
+
+    if (beg === 0 && spend === 0 && transfers === 0 && end === 0) continue; // nothing this year
+    rows.push({
+      pid: p.pid, name: p.name, cls: p.cls, inSvcMi: p.inSvcMi,
+      status: p.inSvcMi !== null && p.inSvcMi <= endMi ? "In service" : "Open",
+      beg, spend, transfers, end,
+    });
+  }
+  rows.sort((a, b) => a.pid.localeCompare(b.pid));
+
+  const total = rows.reduce((t, r) => {
+    t.beg += r.beg; t.spend += r.spend; t.transfers += r.transfers; t.end += r.end;
+    return t;
+  }, { pid: "", name: "Total CIP", cls: "", status: "", beg: 0, spend: 0, transfers: 0, end: 0 });
+
+  // Subledger assets created from CIP in this year (must equal transfers out)
+  const subledgerIn = assets
+    .filter(a => a.cipId && Math.floor(a.inMi / 12) === year)
+    .reduce((s, a) => s + a.cost, 0);
+
+  const balanceTies = Math.abs(total.end - checkEnd) < 0.01;
+  const transfersTie = Math.abs(total.transfers - subledgerIn) < 0.01;
+  return { rows, total, checkEnd, subledgerIn, balanceTies, transfersTie, tiesOut: balanceTies && transfersTie };
+}
+
 // The largest additions (by cost) placed in service during a fiscal year.
 // cls = "All classes" (or omitted) means every class. Ties sort by asset id.
 function topAdditions(assets, year, cls, limit = 10) {
@@ -114,5 +195,5 @@ function topAdditions(assets, year, cls, limit = 10) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { parseCsv, rollForward, topAdditions };
+  module.exports = { parseCsv, rollForward, topAdditions, parseCipCsv, cipRollForward };
 }
