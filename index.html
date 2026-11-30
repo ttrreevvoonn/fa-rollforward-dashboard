@@ -88,7 +88,13 @@ let assets = [];
 let cipLines = [];
 
 function setupYears() {
-  const years = [...new Set(assets.map(a => Math.floor(a.inMi / 12)))].sort();
+  // Years come from the assets AND the CIP cost lines: a year can have CIP spend
+  // before any asset has been placed in service in it.
+  const years = [...new Set([
+    ...assets.map(a => Math.floor(a.inMi / 12)),
+    ...cipLines.map(l => Math.floor(l.costMi / 12)),
+    ...cipLines.filter(l => l.inSvcMi !== null).map(l => Math.floor(l.inSvcMi / 12)),
+  ])].sort();
   const sel = document.getElementById("year");
   sel.innerHTML = years.map(y => `<option>${y}</option>`).join("");
   sel.value = years[years.length - 1];
@@ -223,7 +229,7 @@ function loadCip(text) {
   try {
     cipLines = parseCipCsv(text);
     document.getElementById("msg").textContent = "";
-    if (assets.length) { setupClasses(); render(); }
+    if (assets.length) { setupYears(); render(); }
   } catch (e) {
     document.getElementById("msg").textContent = "Could not read that CIP CSV: " + e.message;
   }
