@@ -30,6 +30,7 @@ const ForecastUI = (() => {
       localScenarios: [],
       current: blank(),
       horizon: 60,
+      view: "", // "" = whole portfolio, otherwise a project id
       existingCache: {},
     };
     if (!cipLines.length || !Number.isFinite(asOfMi)) {
@@ -42,6 +43,7 @@ const ForecastUI = (() => {
     }
     build(root);
     renderScenarioSelect("");
+    renderViewSelect();
     renderAdjustments();
     renderProjects();
     recalc();
@@ -57,9 +59,11 @@ const ForecastUI = (() => {
   function build(root) {
     root.innerHTML = `
       <div class="legend fc-intro">Model depreciation expense for open CIP projects once they are placed in service.
-        Straight-line, full-month convention (depreciation starts the month placed in service). All data is fake.</div>
+        Straight-line, full-month convention (depreciation starts the month placed in service). All data is fake.
+        Use <b>View</b> to look at the whole portfolio or one CIP project; scenario levers apply to every project either way.</div>
       <div class="bar" id="fc-bar">
         <label>Scenario: <select id="fc-scenario"></select></label>
+        <label>View: <select id="fc-view"></select></label>
         <label>Horizon: <select id="fc-horizon">
           <option value="12">1 year</option><option value="36">3 years</option>
           <option value="60" selected>5 years</option><option value="120">10 years</option></select></label>
@@ -91,18 +95,18 @@ const ForecastUI = (() => {
       <div class="tiles" id="fc-tiles"></div>
 
       <div class="card">
-        <h2>Monthly depreciation expense - open CIP projects</h2>
+        <h2 id="fc-chart-title">Monthly depreciation expense</h2>
         <div class="legend" id="fc-legend"></div>
         <div class="fc-wrap"><div class="fc-chart" id="fc-chart"></div><div class="fc-tip" id="fc-tip" hidden></div></div>
       </div>
 
       <div class="card">
-        <h2>Annual depreciation expense</h2>
+        <h2 id="fc-annual-title">Annual depreciation expense</h2>
         <table id="fc-annual"></table>
       </div>
 
       <div class="card">
-        <h2>Depreciation schedule by project</h2>
+        <h2 id="fc-sched-title">Depreciation schedule by project</h2>
         <button class="btn" id="fc-csv-sched" type="button">Download schedule (CSV)</button>
         <table id="fc-sched" style="margin-top:10px"></table>
       </div>
@@ -132,6 +136,7 @@ const ForecastUI = (() => {
 
     $("fc-scenario").onchange = e => selectScenario(e.target.value);
     $("fc-horizon").onchange = e => { st.horizon = Number(e.target.value); recalc(); };
+    $("fc-view").onchange = e => { st.view = e.target.value; renderProjects(); recalc(); };
     $("fc-reset").onclick = () => { renderScenarioSelect(""); selectScenario(""); };
     $("fc-name").oninput = e => { st.current.name = e.target.value; };
     $("fc-desc").oninput = e => { st.current.description = e.target.value; };
@@ -163,6 +168,34 @@ const ForecastUI = (() => {
     a.href = URL.createObjectURL(new Blob([text], { type }));
     a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  // ---- view picker: whole portfolio or one CIP project ----------------------
+  function renderViewSelect() {
+    $("fc-view").innerHTML = `<option value="">All open projects (portfolio)</option>` +
+      st.projects.map(p => `<option value="${esc(p.pid)}">${esc(p.pid)} - ${esc(p.name)}</option>`).join("");
+    $("fc-view").value = st.view;
+  }
+  const viewProject = () => st.projects.find(p => p.pid === st.view) || null;
+  const projColor = i => `var(--series-${i + 1})`;
+
+  // The things the chart and tables break the expense into: one series per
+  // project in the portfolio view, or just the chosen project. Color follows
+  // the project (its position in the open-project list), never its rank.
+  function seriesFor() {
+    const projs = st.projects, vp = viewProject();
+    if (vp) {
+      const i = projs.indexOf(vp);
+      return [{ key: vp.pid, label: `${vp.pid} - ${vp.name}`, short: vp.pid, color: projColor(i), get: m => m.byPid[vp.pid] || 0 }];
+    }
+    const fold = projs.length > 8; // never invent a 9th color: fold the tail into "Other"
+    const shown = fold ? projs.slice(0, 7) : projs;
+    const list = shown.map((p, i) => ({ key: p.pid, label: `${p.pid} - ${p.name} (${p.cls})`, short: p.pid, color: projColor(i), get: m => m.byPid[p.pid] || 0 }));
+    if (fold) {
+      const rest = projs.slice(7).map(p => p.pid);
+      list.push({ key: "Other", label: "Other projects", short: "Other", color: "#9aa1ab", get: m => rest.reduce((s, id) => s + (m.byPid[id] || 0), 0) });
+    }
+    return list;
   }
 
   // ---- scenario picker / editor ------------------------------------------
@@ -223,7 +256,7 @@ const ForecastUI = (() => {
       `<tr><th style="text-align:left">Project</th><th style="text-align:left">Target class</th><th>Cost to date</th>
         <th>Forecast final cost</th><th>In-service month</th>
         <th>Scenario cost</th><th>Life (months)</th><th>Scenario in service</th><th>Monthly depreciation</th></tr>` +
-      st.projects.map(p => {
+      st.projects.filter(p => !st.view || p.pid === st.view).map(p => {
         const o = st.current.projectOverrides[p.pid] || {};
         const cost = o.finalCost != null ? o.finalCost : p.costToDate;
         const month = o.inServiceMonth || monthLabel(defaultMonthMi(p));
@@ -268,28 +301,35 @@ const ForecastUI = (() => {
   function recalc() {
     const H = st.horizon, asOf = st.ctx.asOfMi;
     const sc = scenarioObject();
-    const models = buildModels(sc, st.projects, st.ctx);
-    const baseModels = buildModels(null, st.projects, st.ctx);
+    const vp = viewProject();
+    // Scenario levers always apply to the whole scenario; the view only chooses what is shown.
+    const allModels = buildModels(sc, st.projects, st.ctx);
+    const models = filterModels(allModels, st.view);
+    const baseModels = filterModels(buildModels(null, st.projects, st.ctx), st.view);
     const months = forecastMonths(models, asOf, H);
     const baseMonths = forecastMonths(baseModels, asOf, H);
+    // Existing assets / total company only make sense for the whole portfolio
     if (!st.existingCache[H]) st.existingCache[H] = existingMonthly(st.assets, asOf, H);
-    const existing = st.existingCache[H];
+    const existing = vp ? null : st.existingCache[H];
     const sum = summarize(models, months, existing);
     const baseSum = summarize(baseModels, baseMonths, existing);
     const annual = annualFromMonths(months), baseAnnual = annualFromMonths(baseMonths);
     const sched = projectSchedule(models, months, asOf);
     const years = annual.map(y => y.year);
 
-    // classes that actually have depreciation (scenario or base), in the fixed color order
-    const present = st.classes.filter(c => months.some(m => m.byClass[c]) || baseMonths.some(m => m.byClass[c]));
-    const out = { sc, models, months, baseMonths, existing, sum, baseSum, annual, baseAnnual, sched, years, present };
+    const series = seriesFor().filter(s => months.some(m => s.get(m) > 0) || baseMonths.some(m => s.get(m) > 0));
+    const scope = vp ? `${vp.pid} - ${vp.name}` : "all open CIP projects";
+    const out = { sc, models, months, baseMonths, existing, sum, baseSum, annual, baseAnnual, sched, years, series, scope, single: !!vp };
     out.scheduleCsvText = scheduleCsv(sched, years);
-    out.monthlyCsvText = monthlyCsv(months, baseMonths, existing, present);
+    out.monthlyCsvText = monthlyCsv(months, baseMonths, existing, series);
     last = out;
 
     $("fc-asof").textContent = `Data through ${monthLabel(asOf)} - forecast starts ${monthLabel(asOf + 1)}`;
-    drawEffective(models);
-    drawTiles(sum, baseSum);
+    $("fc-chart-title").textContent = `Monthly depreciation expense - ${scope}`;
+    $("fc-annual-title").textContent = `Annual depreciation expense - ${scope}`;
+    $("fc-sched-title").textContent = vp ? "Depreciation schedule - " + scope : "Depreciation schedule by project";
+    drawEffective(allModels);
+    drawTiles(sum, baseSum, !vp);
     drawChart(out);
     drawAnnual(out);
     drawSchedule(out);
@@ -299,6 +339,7 @@ const ForecastUI = (() => {
   function drawEffective(models) {
     $("fc-proj").querySelectorAll("tr[data-pid]").forEach(tr => {
       const m = models.find(x => x.pid === tr.dataset.pid);
+      if (!m) return;
       tr.querySelector(".eff-cost").textContent = money(m.finalCost);
       tr.querySelector(".eff-life").textContent = m.life;
       tr.querySelector(".eff-month").textContent = monthLabel(m.inServiceMi);
@@ -314,7 +355,7 @@ const ForecastUI = (() => {
     return `${d > 0 ? "▲" : "▼"} ${amt}${pct} vs base case`;
   }
 
-  function drawTiles(s, b) {
+  function drawTiles(s, b, showCompany) {
     const t = (label, v, bv, fmtFn, sub, unit) => `<div class="tile"><div class="label">${label}</div>
       <div class="value">${fmtFn(v)}</div><div class="delta">${sub ? esc(sub) + " &middot; " : ""}${delta(v, bv, unit)}</div></div>`;
     $("fc-tiles").innerHTML = [
@@ -325,12 +366,11 @@ const ForecastUI = (() => {
       t("Accumulated depreciation at horizon end", s.accumAtEnd, b.accumAtEnd, money, (s.pctDepreciated * 100).toFixed(1) + "% of cost"),
       t("Net book value at horizon end", s.nbvAtEnd, b.nbvAtEnd, money),
       t("Weighted average useful life", s.weightedLife, b.weightedLife, v => v.toFixed(0) + " mo", (s.weightedLife / 12).toFixed(1) + " years", "months"),
-      t("Company depreciation, next 12 months", s.companyNext12, b.companyNext12, money, "includes existing assets"),
+      ...(showCompany ? [t("Company depreciation, next 12 months", s.companyNext12, b.companyNext12, money, "includes existing assets")] : []),
     ].join("");
   }
 
   // ---- chart ---------------------------------------------------------------
-  const colorOf = cls => `var(--series-${Math.min(8, st.classes.indexOf(cls) + 1)})`;
 
   function niceMax(v) {
     if (v <= 0) return 1;
@@ -343,8 +383,8 @@ const ForecastUI = (() => {
   }
 
   function drawChart(out) {
-    const { months, baseMonths, present } = out;
-    $("fc-legend").innerHTML = present.map(c => `<span class="fc-key"><span class="sw" style="background:${colorOf(c)}"></span>${esc(c)}</span>`).join("") +
+    const { months, baseMonths, series } = out;
+    $("fc-legend").innerHTML = series.map(s => `<span class="fc-key"><span class="sw" style="background:${s.color}"></span>${esc(s.label)}</span>`).join("") +
       `<span class="fc-key"><span class="ln"></span>Base case total</span>`;
     const W = 960, H = 320, L = 62, R = 14, T = 12, B = 34;
     const pw = W - L - R, ph = H - T - B, n = months.length;
@@ -361,15 +401,15 @@ const ForecastUI = (() => {
     months.forEach((m, i) => {
       const cx = L + slot * i + slot / 2, x = cx - bw / 2;
       let acc = 0;
-      const segs = present.filter(c => m.byClass[c] > 0);
-      segs.forEach((c, k) => {
-        const v = m.byClass[c], h0 = (v / maxV) * ph;
+      const segs = series.filter(s => s.get(m) > 0);
+      segs.forEach((s, k) => {
+        const v = s.get(m), h0 = (v / maxV) * ph;
         const top = y(acc + v), h = Math.max(0, h0 - 2); // 2px surface gap between segments
         const isTop = k === segs.length - 1;
         if (h > 0.5) {
           bars += isTop && bw >= 6
-            ? `<path d="${roundedTop(x, top, bw, h, 4)}" fill="${colorOf(c)}"/>`
-            : `<rect x="${x}" y="${top}" width="${bw}" height="${h}" fill="${colorOf(c)}"/>`;
+            ? `<path d="${roundedTop(x, top, bw, h, 4)}" fill="${s.color}"/>`
+            : `<rect x="${x}" y="${top}" width="${bw}" height="${h}" fill="${s.color}"/>`;
         }
         acc += v;
       });
@@ -379,7 +419,7 @@ const ForecastUI = (() => {
     // base case drawn as a step line: each month is flat across its own slot
     const step = baseMonths.map((m, i) => (i === 0 ? `M${L},${y(m.total)}` : `V${y(m.total)}`) + `H${L + slot * (i + 1)}`).join("");
     const hits = months.map((m, i) => `<rect class="hit" data-i="${i}" x="${L + slot * i}" y="${T}" width="${slot}" height="${ph}" fill="transparent"/>`).join("");
-    $("fc-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly CIP depreciation expense by asset class, with the base case total as a line">
+    $("fc-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly CIP depreciation expense by project, with the base case total as a line">
       ${g}${bars}<path class="baseline-total" d="${step}" fill="none"/><line id="fc-cross" class="cross" y1="${T}" y2="${T + ph}" x1="0" x2="0" visibility="hidden"/>${xt}${hits}</svg>`;
 
     const tip = $("fc-tip"), wrap = $("fc-chart").parentElement, cross = $("fc-cross");
@@ -396,7 +436,7 @@ const ForecastUI = (() => {
         const l = document.createElement("span"); l.className = "tip-label"; l.textContent = label;
         r.append(k, v, l); tip.appendChild(r);
       };
-      present.filter(c => m.byClass[c] > 0).forEach(c => row(colorOf(c), c, money2(m.byClass[c])));
+      series.filter(s => s.get(m) > 0).forEach(s => row(s.color, s.label, money2(s.get(m))));
       row(null, "Scenario total", money2(m.total), true);
       row(null, "Base case total", money2(b.total));
       const d = m.total - b.total;
@@ -416,22 +456,24 @@ const ForecastUI = (() => {
 
   // ---- tables --------------------------------------------------------------
   function drawAnnual(out) {
-    const { annual, baseAnnual, existing, months, present } = out;
-    // existing assets by year
+    const { annual, baseAnnual, existing, months, series, single } = out;
+    // existing assets by year (portfolio view only)
     const exByYear = {};
-    months.forEach((m, i) => { exByYear[m.year] = (exByYear[m.year] || 0) + existing[i]; });
-    let tot = { cls: {}, s: 0, b: 0, e: 0 };
+    if (existing) months.forEach((m, i) => { exByYear[m.year] = (exByYear[m.year] || 0) + existing[i]; });
+    const tot = { ser: {}, s: 0, b: 0, e: 0 };
     const rows = annual.map((y, i) => {
       const base = baseAnnual[i].total, ex = exByYear[y.year] || 0;
-      present.forEach(c => (tot.cls[c] = (tot.cls[c] || 0) + (y.byClass[c] || 0)));
+      series.forEach(s => (tot.ser[s.key] = (tot.ser[s.key] || 0) + s.get(y)));
       tot.s += y.total; tot.b += base; tot.e += ex;
-      return `<tr><td>${y.year}</td><td>${y.months}</td>${present.map(c => `<td>${money(y.byClass[c] || 0)}</td>`).join("")}
-        <td><b>${money(y.total)}</b></td><td>${money(base)}</td><td>${varCell(y.total - base)}</td><td>${money(ex)}</td><td>${money(y.total + ex)}</td></tr>`;
+      return `<tr><td>${y.year}</td><td>${y.months}</td>${series.map(s => `<td>${money(s.get(y))}</td>`).join("")}
+        <td><b>${money(y.total)}</b></td><td>${money(base)}</td><td>${varCell(y.total - base)}</td>
+        ${existing ? `<td>${money(ex)}</td><td>${money(y.total + ex)}</td>` : ""}</tr>`;
     });
-    $("fc-annual").innerHTML = `<tr><th>Year</th><th>Months</th>${present.map(c => `<th>${esc(c)}</th>`).join("")}
-      <th>CIP total</th><th>Base case</th><th>Variance</th><th>Existing assets</th><th>Total company</th></tr>` + rows.join("") +
-      `<tr class="total"><td>Total</td><td></td>${present.map(c => `<td>${money(tot.cls[c] || 0)}</td>`).join("")}
-        <td>${money(tot.s)}</td><td>${money(tot.b)}</td><td>${varCell(tot.s - tot.b)}</td><td>${money(tot.e)}</td><td>${money(tot.s + tot.e)}</td></tr>`;
+    const head = series.map(s => `<th>${esc(s.short)}</th>`).join("");
+    $("fc-annual").innerHTML = `<tr><th>Year</th><th>Months</th>${head}
+      <th>CIP total</th><th>Base case</th><th>Variance</th>${existing ? "<th>Existing assets</th><th>Total company</th>" : ""}</tr>` + rows.join("") +
+      `<tr class="total"><td>Total</td><td></td>${series.map(s => `<td>${money(tot.ser[s.key] || 0)}</td>`).join("")}
+        <td>${money(tot.s)}</td><td>${money(tot.b)}</td><td>${varCell(tot.s - tot.b)}</td>${existing ? `<td>${money(tot.e)}</td><td>${money(tot.s + tot.e)}</td>` : ""}</tr>`;
   }
   const varCell = d => Math.abs(d) < 0.5 ? "-" : (d > 0 ? "+" : "-") + money(Math.abs(d));
 
@@ -447,19 +489,19 @@ const ForecastUI = (() => {
     });
     $("fc-sched").innerHTML = `<tr><th>Project</th><th style="text-align:left">Class</th><th>Forecast cost</th><th>Life (mo)</th><th>In service</th><th>Monthly</th>
       ${years.map(y => `<th>${y}</th>`).join("")}<th>Accum. at horizon end</th><th>NBV at horizon end</th><th>Last depreciation month</th></tr>` + rows.join("") +
-      `<tr class="total"><td>Total</td><td></td><td>${money(tc)}</td><td></td><td></td><td>${money(tm)}</td>${years.map(y => `<td>${money(totals[y] || 0)}</td>`).join("")}
-        <td>${money(ta)}</td><td>${money(tn)}</td><td></td></tr>`;
+      (sched.length > 1 ? `<tr class="total"><td>Total</td><td></td><td>${money(tc)}</td><td></td><td></td><td>${money(tm)}</td>${years.map(y => `<td>${money(totals[y] || 0)}</td>`).join("")}
+        <td>${money(ta)}</td><td>${money(tn)}</td><td></td></tr>` : "");
   }
 
   function drawMonthly(out) {
-    const { months, baseMonths, existing, present } = out;
+    const { months, baseMonths, existing, series } = out;
     let cum = 0;
-    $("fc-monthly").innerHTML = `<tr><th>Month</th>${present.map(c => `<th>${esc(c)}</th>`).join("")}<th>CIP total</th><th>Base case</th><th>Variance</th>
-      <th>Existing assets</th><th>Total company</th><th>Cumulative CIP</th></tr>` +
+    $("fc-monthly").innerHTML = `<tr><th>Month</th>${series.map(s => `<th>${esc(s.short)}</th>`).join("")}<th>CIP total</th><th>Base case</th><th>Variance</th>
+      ${existing ? "<th>Existing assets</th><th>Total company</th>" : ""}<th>Cumulative CIP</th></tr>` +
       months.map((m, i) => { cum += m.total;
-        return `<tr><td>${m.label}</td>${present.map(c => `<td>${money(m.byClass[c] || 0)}</td>`).join("")}<td><b>${money(m.total)}</b></td>
-          <td>${money(baseMonths[i].total)}</td><td>${varCell(m.total - baseMonths[i].total)}</td><td>${money(existing[i])}</td>
-          <td>${money(m.total + existing[i])}</td><td>${money(cum)}</td></tr>`; }).join("");
+        return `<tr><td>${m.label}</td>${series.map(s => `<td>${money(s.get(m))}</td>`).join("")}<td><b>${money(m.total)}</b></td>
+          <td>${money(baseMonths[i].total)}</td><td>${varCell(m.total - baseMonths[i].total)}</td>
+          ${existing ? `<td>${money(existing[i])}</td><td>${money(m.total + existing[i])}</td>` : ""}<td>${money(cum)}</td></tr>`; }).join("");
   }
 
   // ---- saving ---------------------------------------------------------------

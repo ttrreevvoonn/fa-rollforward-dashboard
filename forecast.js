@@ -110,6 +110,11 @@ function buildModels(scenario, projects, ctx) {
   });
 }
 
+// One project's model, or all of them when pid is empty
+function filterModels(models, pid) {
+  return pid ? models.filter(m => m.pid === pid) : models;
+}
+
 // Month-by-month CIP depreciation expense for `horizon` months after asOfMi
 function forecastMonths(models, asOfMi, horizon) {
   const months = [];
@@ -143,10 +148,11 @@ function existingMonthly(assets, asOfMi, horizon) {
 function annualFromMonths(months) {
   const by = {};
   for (const m of months) {
-    const y = (by[m.year] = by[m.year] || { year: m.year, months: 0, byClass: {}, total: 0 });
+    const y = (by[m.year] = by[m.year] || { year: m.year, months: 0, byClass: {}, byPid: {}, total: 0 });
     y.months += 1;
     y.total += m.total;
     for (const [c, v] of Object.entries(m.byClass)) y.byClass[c] = (y.byClass[c] || 0) + v;
+    for (const [p, v] of Object.entries(m.byPid)) y.byPid[p] = (y.byPid[p] || 0) + v;
   }
   return Object.values(by).sort((a, b) => a.year - b.year);
 }
@@ -244,13 +250,15 @@ const csvCell = v => {
 };
 const money2 = n => (Math.round(n * 100) / 100).toFixed(2);
 
-function monthlyCsv(months, baseMonths, existing, classes) {
-  const head = ["month", ...classes, "CIP depreciation (scenario)", "CIP depreciation (base)", "Variance vs base", "Existing assets", "Total company"];
+// series = [{ label, get(monthOrYearRow) -> number }]; existing may be null (single-project view)
+function monthlyCsv(months, baseMonths, existing, series) {
+  const head = ["month", ...series.map(s => s.label), "CIP depreciation (scenario)", "CIP depreciation (base)", "Variance vs base",
+    ...(existing ? ["Existing assets", "Total company"] : [])];
   const rows = months.map((m, i) => [
     m.label,
-    ...classes.map(c => money2(m.byClass[c] || 0)),
+    ...series.map(s => money2(s.get(m))),
     money2(m.total), money2(baseMonths[i].total), money2(m.total - baseMonths[i].total),
-    money2(existing[i]), money2(m.total + existing[i]),
+    ...(existing ? [money2(existing[i]), money2(m.total + existing[i])] : []),
   ]);
   return [head, ...rows].map(r => r.map(csvCell).join(",")).join("\n") + "\n";
 }
@@ -268,7 +276,7 @@ function scheduleCsv(rows, years) {
 if (typeof module !== "undefined") {
   module.exports = {
     ALL_CLASSES, DEFAULT_LEAD_MONTHS, monthLabel, monthFromLabel, classLifes, openProjects, asOfMonth,
-    buildModels, forecastMonths, existingMonthly, annualFromMonths, projectSchedule, summarize,
+    buildModels, filterModels, forecastMonths, existingMonthly, annualFromMonths, projectSchedule, summarize,
     validateScenario, parseScenariosJson, scenariosToJson, monthlyCsv, scheduleCsv,
   };
 }

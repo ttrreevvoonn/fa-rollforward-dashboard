@@ -83,6 +83,23 @@ check(near(sched.reduce((t, r) => t + r.accumAtEnd, 0), s.accumAtEnd), "schedule
 check(near(s.nbvAtEnd, s.depreciableCost - s.accumAtEnd), "NBV = cost - accumulated depreciation");
 check(near(sched.reduce((t, r) => t + (r.perYear[2027] || 0), 0), annual[0].total), "per-project annual expense ties to the annual table");
 
+// Per-project view: a single project's numbers are a slice of the portfolio, and the slices add up
+const p1Models = F.filterModels(base, "P1"), p2Models = F.filterModels(base, "P2");
+check(p1Models.length === 1 && p1Models[0].pid === "P1" && F.filterModels(base, "").length === base.length, "filterModels picks one project or all");
+const p1Months = F.forecastMonths(p1Models, asOfMi, 60), p2Months = F.forecastMonths(p2Models, asOfMi, 60);
+check(m60.every((m, i) => near(m.total, p1Months[i].total + p2Months[i].total)), "project views add up to the portfolio, month by month");
+const p1Sum = F.summarize(p1Models, p1Months, null), p2Sum = F.summarize(p2Models, p2Months, null);
+check(near(p1Sum.next12 + p2Sum.next12, s.next12) && near(p1Sum.depreciableCost + p2Sum.depreciableCost, s.depreciableCost), "project metrics add up to the portfolio");
+check(near(p1Sum.peakMonthly, 1000) && near(p1Sum.depreciableCost, 120000), "single-project metrics");
+check(near(annual[0].byPid.P1 + annual[0].byPid.P2, annual[0].total), "annual by-project columns add up to the annual total");
+check(near(F.annualFromMonths(p1Months)[0].total, annual[0].byPid.P1), "a project's own annual total matches its column in the portfolio view");
+// A scenario lever hits a project in single-project view exactly as in the portfolio
+const lhModels = F.filterModels(F.buildModels({ adjustments: [{ type: "cost_pct", scope: "Leasehold Improvements", value: 10 }] }, projects, ctx), "P1");
+check(near(lhModels[0].finalCost, 132000), "scenario levers apply the same in single-project view");
+const csv = F.monthlyCsv(F.forecastMonths(p1Models, asOfMi, 2), F.forecastMonths(p1Models, asOfMi, 2), null,
+  [{ label: "P1 - Build A", get: m => m.byPid.P1 || 0 }]).split("\n");
+check(csv[0] === "month,P1 - Build A,CIP depreciation (scenario),CIP depreciation (base),Variance vs base" && csv.length === 4, "single-project CSV has no company columns");
+
 // Existing assets' scheduled run-off
 const asset = { cost: 12000, life: 12, inMi: 2026 * 12 + 6, dispMi: null };
 const ex = F.existingMonthly([asset], asOfMi, 12);
