@@ -17,6 +17,10 @@ and checks that it ties out.
 | `scripts/generate_data.py` | Regenerates the fake data |
 | `scripts/append_transaction.py` | Adds fake transactions (CIP spend, new projects, placed-in-service) to the data |
 | `.github/workflows/update-data.yml` | Scheduled GitHub Action: adds fake transactions, runs the tests, commits the data |
+| `forecast.js` | The forecast engine: scenarios (cost %, in-service delay, useful life), monthly and annual depreciation, metrics |
+| `forecast-ui.js` | Draws the "Forecast depreciation" tab |
+| `data/scenarios.json` | Saved forecast scenarios shared with everyone who opens the dashboard |
+| `test_forecast.js` | Checks the forecast math and that every saved scenario is valid |
 | `test_calc.js` | Checks the roll-forward ties out for every year |
 | `test_cip_data.js` | Checks the fake CIP data matches the subledger (cost, class, in-service date) |
 
@@ -34,6 +38,7 @@ Or open `index.html` and use the "Load your own CSV" button.
 ```bash
 node test_calc.js
 node test_cip_data.js
+node test_forecast.js
 ```
 
 ## Accounting conventions
@@ -65,3 +70,27 @@ fails, nothing is committed.
 - GitHub pauses scheduled workflows in a public repo after about 60 days
   with no repo activity. Re-enable it from the Actions tab if that happens.
 - Practice only: Pages from a free public repo is public. Never use real data.
+
+## Forecast depreciation tab
+
+Models depreciation expense for the **open CIP projects** once they are placed
+in service (straight-line, full-month convention).
+
+- **Defaults:** each project's final cost = its cost to date; it goes in
+  service 6 months after its last cost month; useful life = its target
+  class's current life. This is the "Base case".
+- **Scenario levers:** cost change % (all classes or one class), in-service
+  delay in months (negative = earlier), and useful life in months. You can
+  also override one project's final cost or in-service month.
+- **Outputs:** next-12-month expense, peak monthly expense, annual run-rate,
+  depreciable cost, accumulated depreciation and NBV at the end of the
+  horizon, weighted average life, company depreciation including existing
+  assets - each compared with the base case; a monthly chart by asset class
+  with the base case as a line; annual and per-project schedules; a monthly
+  table; CSV downloads.
+- **Saving scenarios:** the page cannot write to this repo. "Save scenario..."
+  keeps the scenario in the browser tab and shows the full
+  `data/scenarios.json` to copy or download. To share it with everyone,
+  paste it into `data/scenarios.json` on GitHub and commit it (a pull request
+  is best). The page shows it in the Scenario list after it republishes.
+- The tab has its own address: add `#forecast` to the page URL.
