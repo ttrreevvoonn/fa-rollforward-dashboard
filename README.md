@@ -82,11 +82,18 @@ in service (straight-line, full-month convention).
 - **Scenario levers:** cost change % (all classes or one class), in-service
   delay in months (negative = earlier), and useful life in months. You can
   also override one project's final cost or in-service month.
+- **View:** the whole portfolio (broken down by project) or one CIP project.
+  Scenario levers apply to every project either way; the view only changes
+  what is shown.
+- **How far it runs:** every project is shown until it is fully depreciated
+  (there is no horizon setting), so the chart and tables end in the last month
+  of expense for the scenario or the base case, whichever is later.
 - **Outputs:** next-12-month expense, peak monthly expense, annual run-rate,
-  depreciable cost, accumulated depreciation and NBV at the end of the
-  horizon, weighted average life, company depreciation including existing
-  assets - each compared with the base case; a monthly chart by asset class
-  with the base case as a line; annual and per-project schedules; a monthly
+  depreciable cost, the month everything is fully depreciated, weighted
+  average life, company depreciation including existing assets (portfolio
+  view only) - each compared with the base case; a monthly chart with the
+  base case as a line; an annual table with year-end accumulated
+  depreciation and remaining to depreciate; a per-project schedule; a monthly
   table; CSV downloads.
 - **Saving scenarios:** the page cannot write to this repo. "Save scenario..."
   keeps the scenario in the browser tab and shows the full

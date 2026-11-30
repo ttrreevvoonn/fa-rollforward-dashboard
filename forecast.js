@@ -110,6 +110,18 @@ function buildModels(scenario, projects, ctx) {
   });
 }
 
+// The last month any of these models is still depreciating
+const lastDepMi = m => m.inServiceMi + m.life - 1;
+
+// How many months to forecast so that every project is shown until it is fully
+// depreciated (pass both the scenario and the base case so they share one axis)
+const MAX_FORECAST_MONTHS = 600;
+function forecastHorizon(modelLists, asOfMi) {
+  let end = asOfMi + 1;
+  for (const list of modelLists) for (const m of list) end = Math.max(end, lastDepMi(m));
+  return Math.min(MAX_FORECAST_MONTHS, end - asOfMi);
+}
+
 // One project's model, or all of them when pid is empty
 function filterModels(models, pid) {
   return pid ? models.filter(m => m.pid === pid) : models;
@@ -158,24 +170,33 @@ function annualFromMonths(months) {
 }
 
 // Per-project depreciation schedule
-function projectSchedule(models, months, asOfMi) {
-  const horizon = months.length;
-  const endMi = asOfMi + horizon;
+function projectSchedule(models, months) {
   return models.map(m => {
     const perYear = {};
     for (const mo of months) {
       if (mo.byPid[m.pid]) perYear[mo.year] = (perYear[mo.year] || 0) + mo.byPid[m.pid];
     }
-    const monthsDep = Math.max(0, Math.min(m.life, endMi - m.inServiceMi + 1));
-    const accum = m.monthly * monthsDep;
     return {
       ...m,
       perYear,
-      accumAtEnd: accum,
-      nbvAtEnd: m.finalCost - accum, // still-in-CIP projects show their full cost
       inService: monthLabel(m.inServiceMi),
-      lastDepMonth: monthLabel(m.inServiceMi + m.life - 1),
+      lastDepMonth: monthLabel(lastDepMi(m)),
     };
+  });
+}
+
+// Balances at each December: depreciation taken so far, and what is still to
+// be depreciated (forecast cost less accumulated; projects not yet in service
+// count at their forecast cost).
+function yearEndBalances(models, years) {
+  return years.map(year => {
+    const mi = year * 12 + 11;
+    let accum = 0, cost = 0;
+    for (const m of models) {
+      accum += m.monthly * Math.max(0, Math.min(m.life, mi - m.inServiceMi + 1));
+      cost += m.finalCost;
+    }
+    return { year, accum, remaining: cost - accum };
   });
 }
 
@@ -187,25 +208,22 @@ function summarize(models, months, existing) {
   let peak = { amount: 0, mi: null };
   months.forEach(m => { if (m.total > peak.amount) peak = { amount: m.total, mi: m.mi }; });
   const depreciableCost = sum(models.map(m => m.finalCost));
-  const accumAtEnd = sum(models.map(m => {
-    const endMi = months.length ? months[months.length - 1].mi : 0;
-    return m.monthly * Math.max(0, Math.min(m.life, endMi - m.inServiceMi + 1));
-  }));
+  const exNext12 = existing ? sum(existing.slice(0, 12)) : 0;
+  const lastMi = models.length ? Math.max(...models.map(lastDepMi)) : null;
   return {
     depreciableCost,
     next12,
-    horizonTotal: sum(totals),
+    lifetimeTotal: sum(totals),
     peakMonthly: peak.amount,
     peakMonth: peak.mi === null ? null : monthLabel(peak.mi),
     annualRunRate: peak.amount * 12,
     weightedLife: depreciableCost ? sum(models.map(m => m.finalCost * m.life)) / depreciableCost : 0,
-    accumAtEnd,
-    nbvAtEnd: depreciableCost - accumAtEnd,
-    pctDepreciated: depreciableCost ? accumAtEnd / depreciableCost : 0,
     firstInService: models.length ? monthLabel(Math.min(...models.map(m => m.inServiceMi))) : null,
     lastInService: models.length ? monthLabel(Math.max(...models.map(m => m.inServiceMi))) : null,
-    existingNext12: existing ? sum(existing.slice(0, 12)) : 0,
-    companyNext12: next12 + (existing ? sum(existing.slice(0, 12)) : 0),
+    fullyDepreciatedMi: lastMi,
+    fullyDepreciatedBy: lastMi === null ? null : monthLabel(lastMi),
+    existingNext12: exNext12,
+    companyNext12: next12 + exNext12,
   };
 }
 
@@ -265,10 +283,10 @@ function monthlyCsv(months, baseMonths, existing, series) {
 
 function scheduleCsv(rows, years) {
   const head = ["project_id", "project_name", "asset_class", "cost_to_date", "forecast_cost", "useful_life_months",
-    "in_service", "monthly_depreciation", ...years.map(y => `expense_${y}`), "accumulated_at_horizon_end", "nbv_at_horizon_end", "last_depreciation_month"];
+    "in_service", "monthly_depreciation", ...years.map(y => `expense_${y}`), "last_depreciation_month"];
   const out = rows.map(r => [
     r.pid, r.name, r.cls, money2(r.costToDate), money2(r.finalCost), r.life, r.inService, money2(r.monthly),
-    ...years.map(y => money2(r.perYear[y] || 0)), money2(r.accumAtEnd), money2(r.nbvAtEnd), r.lastDepMonth,
+    ...years.map(y => money2(r.perYear[y] || 0)), r.lastDepMonth,
   ]);
   return [head, ...out].map(r => r.map(csvCell).join(",")).join("\n") + "\n";
 }
@@ -276,7 +294,7 @@ function scheduleCsv(rows, years) {
 if (typeof module !== "undefined") {
   module.exports = {
     ALL_CLASSES, DEFAULT_LEAD_MONTHS, monthLabel, monthFromLabel, classLifes, openProjects, asOfMonth,
-    buildModels, filterModels, forecastMonths, existingMonthly, annualFromMonths, projectSchedule, summarize,
+    buildModels, filterModels, lastDepMi, forecastHorizon, forecastMonths, existingMonthly, annualFromMonths, projectSchedule, yearEndBalances, summarize,
     validateScenario, parseScenariosJson, scenariosToJson, monthlyCsv, scheduleCsv,
   };
 }

@@ -29,7 +29,6 @@ const ForecastUI = (() => {
       repoScenarios: savedScenarios.map(s => JSON.parse(JSON.stringify(s))),
       localScenarios: [],
       current: blank(),
-      horizon: 60,
       view: "", // "" = whole portfolio, otherwise a project id
       existingCache: {},
     };
@@ -60,13 +59,10 @@ const ForecastUI = (() => {
     root.innerHTML = `
       <div class="legend fc-intro">Model depreciation expense for open CIP projects once they are placed in service.
         Straight-line, full-month convention (depreciation starts the month placed in service). All data is fake.
-        Use <b>View</b> to look at the whole portfolio or one CIP project; scenario levers apply to every project either way.</div>
+        Each project is shown until it is fully depreciated. Use <b>View</b> to look at the whole portfolio or one CIP project; scenario levers apply to every project either way.</div>
       <div class="bar" id="fc-bar">
         <label>Scenario: <select id="fc-scenario"></select></label>
         <label>View: <select id="fc-view"></select></label>
-        <label>Horizon: <select id="fc-horizon">
-          <option value="12">1 year</option><option value="36">3 years</option>
-          <option value="60" selected>5 years</option><option value="120">10 years</option></select></label>
         <span class="fc-asof" id="fc-asof"></span>
         <span class="fc-spacer"></span>
         <button class="btn" id="fc-reset" type="button">Reset to base case</button>
@@ -135,7 +131,6 @@ const ForecastUI = (() => {
       </div>`;
 
     $("fc-scenario").onchange = e => selectScenario(e.target.value);
-    $("fc-horizon").onchange = e => { st.horizon = Number(e.target.value); recalc(); };
     $("fc-view").onchange = e => { st.view = e.target.value; renderProjects(); recalc(); };
     $("fc-reset").onclick = () => { renderScenarioSelect(""); selectScenario(""); };
     $("fc-name").oninput = e => { st.current.name = e.target.value; };
@@ -299,13 +294,15 @@ const ForecastUI = (() => {
   const currentOutputs = () => last;
 
   function recalc() {
-    const H = st.horizon, asOf = st.ctx.asOfMi;
+    const asOf = st.ctx.asOfMi;
     const sc = scenarioObject();
     const vp = viewProject();
     // Scenario levers always apply to the whole scenario; the view only chooses what is shown.
     const allModels = buildModels(sc, st.projects, st.ctx);
     const models = filterModels(allModels, st.view);
     const baseModels = filterModels(buildModels(null, st.projects, st.ctx), st.view);
+    // run until every project (scenario and base case) is fully depreciated
+    const H = forecastHorizon([models, baseModels], asOf);
     const months = forecastMonths(models, asOf, H);
     const baseMonths = forecastMonths(baseModels, asOf, H);
     // Existing assets / total company only make sense for the whole portfolio
@@ -314,12 +311,13 @@ const ForecastUI = (() => {
     const sum = summarize(models, months, existing);
     const baseSum = summarize(baseModels, baseMonths, existing);
     const annual = annualFromMonths(months), baseAnnual = annualFromMonths(baseMonths);
-    const sched = projectSchedule(models, months, asOf);
+    const sched = projectSchedule(models, months);
     const years = annual.map(y => y.year);
+    const balances = yearEndBalances(models, years);
 
     const series = seriesFor().filter(s => months.some(m => s.get(m) > 0) || baseMonths.some(m => s.get(m) > 0));
     const scope = vp ? `${vp.pid} - ${vp.name}` : "all open CIP projects";
-    const out = { sc, models, months, baseMonths, existing, sum, baseSum, annual, baseAnnual, sched, years, series, scope, single: !!vp };
+    const out = { sc, models, months, baseMonths, existing, sum, baseSum, annual, baseAnnual, sched, years, balances, series, scope, single: !!vp };
     out.scheduleCsvText = scheduleCsv(sched, years);
     out.monthlyCsvText = monthlyCsv(months, baseMonths, existing, series);
     last = out;
@@ -363,8 +361,7 @@ const ForecastUI = (() => {
       t("Peak monthly expense", s.peakMonthly, b.peakMonthly, money, s.peakMonth ? "first at " + s.peakMonth : ""),
       t("Annual run-rate at peak", s.annualRunRate, b.annualRunRate, money),
       t("Total depreciable cost", s.depreciableCost, b.depreciableCost, money),
-      t("Accumulated depreciation at horizon end", s.accumAtEnd, b.accumAtEnd, money, (s.pctDepreciated * 100).toFixed(1) + "% of cost"),
-      t("Net book value at horizon end", s.nbvAtEnd, b.nbvAtEnd, money),
+      t("Fully depreciated by", s.fullyDepreciatedMi, b.fullyDepreciatedMi, monthLabel, "last month of expense", "months"),
       t("Weighted average useful life", s.weightedLife, b.weightedLife, v => v.toFixed(0) + " mo", (s.weightedLife / 12).toFixed(1) + " years", "months"),
       ...(showCompany ? [t("Company depreciation, next 12 months", s.companyNext12, b.companyNext12, money, "includes existing assets")] : []),
     ].join("");
@@ -456,7 +453,7 @@ const ForecastUI = (() => {
 
   // ---- tables --------------------------------------------------------------
   function drawAnnual(out) {
-    const { annual, baseAnnual, existing, months, series, single } = out;
+    const { annual, baseAnnual, existing, months, series, balances } = out;
     // existing assets by year (portfolio view only)
     const exByYear = {};
     if (existing) months.forEach((m, i) => { exByYear[m.year] = (exByYear[m.year] || 0) + existing[i]; });
@@ -467,30 +464,31 @@ const ForecastUI = (() => {
       tot.s += y.total; tot.b += base; tot.e += ex;
       return `<tr><td>${y.year}</td><td>${y.months}</td>${series.map(s => `<td>${money(s.get(y))}</td>`).join("")}
         <td><b>${money(y.total)}</b></td><td>${money(base)}</td><td>${varCell(y.total - base)}</td>
-        ${existing ? `<td>${money(ex)}</td><td>${money(y.total + ex)}</td>` : ""}</tr>`;
+        ${existing ? `<td>${money(ex)}</td><td>${money(y.total + ex)}</td>` : ""}
+        <td>${money(balances[i].accum)}</td><td>${money(balances[i].remaining)}</td></tr>`;
     });
     const head = series.map(s => `<th>${esc(s.short)}</th>`).join("");
     $("fc-annual").innerHTML = `<tr><th>Year</th><th>Months</th>${head}
-      <th>CIP total</th><th>Base case</th><th>Variance</th>${existing ? "<th>Existing assets</th><th>Total company</th>" : ""}</tr>` + rows.join("") +
+      <th>CIP total</th><th>Base case</th><th>Variance</th>${existing ? "<th>Existing assets</th><th>Total company</th>" : ""}<th>Accum. depreciation (year-end)</th><th>Remaining to depreciate (year-end)</th></tr>` + rows.join("") +
       `<tr class="total"><td>Total</td><td></td>${series.map(s => `<td>${money(tot.ser[s.key] || 0)}</td>`).join("")}
-        <td>${money(tot.s)}</td><td>${money(tot.b)}</td><td>${varCell(tot.s - tot.b)}</td>${existing ? `<td>${money(tot.e)}</td><td>${money(tot.s + tot.e)}</td>` : ""}</tr>`;
+        <td>${money(tot.s)}</td><td>${money(tot.b)}</td><td>${varCell(tot.s - tot.b)}</td>${existing ? `<td>${money(tot.e)}</td><td>${money(tot.s + tot.e)}</td>` : ""}<td></td><td></td></tr>`;
   }
   const varCell = d => Math.abs(d) < 0.5 ? "-" : (d > 0 ? "+" : "-") + money(Math.abs(d));
 
   function drawSchedule(out) {
     const { sched, years } = out;
-    const totals = {}; let tc = 0, tm = 0, ta = 0, tn = 0;
+    const totals = {}; let tc = 0, tm = 0;
     const rows = sched.map(r => {
       years.forEach(y => (totals[y] = (totals[y] || 0) + (r.perYear[y] || 0)));
-      tc += r.finalCost; tm += r.monthly; ta += r.accumAtEnd; tn += r.nbvAtEnd;
+      tc += r.finalCost; tm += r.monthly;
       return `<tr><td>${esc(r.pid)} - ${esc(r.name)}</td><td style="text-align:left">${esc(r.cls)}</td><td>${money(r.finalCost)}</td><td>${r.life}</td>
         <td>${r.inService}</td><td>${money(r.monthly)}</td>${years.map(y => `<td>${money(r.perYear[y] || 0)}</td>`).join("")}
-        <td>${money(r.accumAtEnd)}</td><td>${money(r.nbvAtEnd)}</td><td>${r.lastDepMonth}</td></tr>`;
+        <td>${r.lastDepMonth}</td></tr>`;
     });
     $("fc-sched").innerHTML = `<tr><th>Project</th><th style="text-align:left">Class</th><th>Forecast cost</th><th>Life (mo)</th><th>In service</th><th>Monthly</th>
-      ${years.map(y => `<th>${y}</th>`).join("")}<th>Accum. at horizon end</th><th>NBV at horizon end</th><th>Last depreciation month</th></tr>` + rows.join("") +
+      ${years.map(y => `<th>${y}</th>`).join("")}<th>Last depreciation month</th></tr>` + rows.join("") +
       (sched.length > 1 ? `<tr class="total"><td>Total</td><td></td><td>${money(tc)}</td><td></td><td></td><td>${money(tm)}</td>${years.map(y => `<td>${money(totals[y] || 0)}</td>`).join("")}
-        <td>${money(ta)}</td><td>${money(tn)}</td><td></td></tr>` : "");
+        <td></td></tr>` : "");
   }
 
   function drawMonthly(out) {

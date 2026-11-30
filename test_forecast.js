@@ -68,25 +68,37 @@ check(near(ov[0].finalCost, 150000) && ov[0].inServiceMi === 2027 * 12 + 8, "pro
 const past = F.buildModels({ projectOverrides: { P1: { inServiceMonth: "2020-01" } } }, projects, ctx);
 check(past[0].inServiceMi === asOfMi + 1, "an in-service month in the past is clamped to the first forecast month");
 
-// Summary metrics and annual roll-up
-const m60 = F.forecastMonths(base, asOfMi, 60);
+// The forecast runs until every project is fully depreciated
+const H = F.forecastHorizon([base], asOfMi);
+const m60 = F.forecastMonths(base, asOfMi, H);
+const lastP1 = base[0].inServiceMi + 120 - 1;
+check(asOfMi + H === lastP1, "horizon ends in the last month any project is depreciating");
+check(m60[m60.length - 1].total > 0 && F.forecastMonths(base, asOfMi, H + 1)[H].total === 0, "depreciation stops right after the horizon");
+check(F.forecastHorizon([base, F.buildModels({ adjustments: [{ type: "delay_months", scope: "All classes", value: 12 }] }, projects, ctx)], asOfMi) === H + 12,
+  "horizon covers the latest-ending of scenario and base case");
 const s = F.summarize(base, m60, null);
 check(near(s.depreciableCost, 156000), "depreciable cost");
+check(near(s.lifetimeTotal, s.depreciableCost), "everything is depreciated by the end of the forecast");
+check(s.fullyDepreciatedBy === F.monthLabel(lastP1), "fully depreciated by the last depreciation month");
 check(near(s.peakMonthly, 1000 + 1000), "peak monthly = sum of both projects' monthly depreciation");
 check(near(s.annualRunRate, s.peakMonthly * 12), "annual run-rate = peak monthly x 12");
 check(near(s.weightedLife, (120000 * 120 + 36000 * 36) / 156000, 0.001), "cost-weighted average life");
 const annual = F.annualFromMonths(m60);
-check(near(annual.reduce((t, y) => t + y.total, 0), s.horizonTotal), "annual totals add up to the horizon total");
+check(near(annual.reduce((t, y) => t + y.total, 0), s.lifetimeTotal), "annual totals add up to the lifetime total");
 check(annual[0].year === 2027 && annual[0].months === 12, "first forecast year is 2027 with 12 months");
-const sched = F.projectSchedule(base, m60, asOfMi);
-check(near(sched.reduce((t, r) => t + r.accumAtEnd, 0), s.accumAtEnd), "schedule accumulated depreciation ties to the summary");
-check(near(s.nbvAtEnd, s.depreciableCost - s.accumAtEnd), "NBV = cost - accumulated depreciation");
+const sched = F.projectSchedule(base, m60);
 check(near(sched.reduce((t, r) => t + (r.perYear[2027] || 0), 0), annual[0].total), "per-project annual expense ties to the annual table");
+check(sched.every(r => near(Object.values(r.perYear).reduce((a, b) => a + b, 0), r.finalCost)), "each project's yearly expense adds up to its cost");
+// Year-end balances: accumulated + remaining = cost, and nothing remains once fully depreciated
+const bal = F.yearEndBalances(base, annual.map(y => y.year));
+check(bal.every(r => near(r.accum + r.remaining, s.depreciableCost)), "accumulated + remaining = total cost every year-end");
+check(near(bal[bal.length - 1].remaining, 0) && near(bal[0].accum, annual[0].total), "nothing remains at the end; first year accumulated = first year expense");
+check(bal.every((r, i) => i === 0 || r.accum >= bal[i - 1].accum), "accumulated depreciation never goes down");
 
 // Per-project view: a single project's numbers are a slice of the portfolio, and the slices add up
 const p1Models = F.filterModels(base, "P1"), p2Models = F.filterModels(base, "P2");
 check(p1Models.length === 1 && p1Models[0].pid === "P1" && F.filterModels(base, "").length === base.length, "filterModels picks one project or all");
-const p1Months = F.forecastMonths(p1Models, asOfMi, 60), p2Months = F.forecastMonths(p2Models, asOfMi, 60);
+const p1Months = F.forecastMonths(p1Models, asOfMi, H), p2Months = F.forecastMonths(p2Models, asOfMi, H);
 check(m60.every((m, i) => near(m.total, p1Months[i].total + p2Months[i].total)), "project views add up to the portfolio, month by month");
 const p1Sum = F.summarize(p1Models, p1Months, null), p2Sum = F.summarize(p2Models, p2Months, null);
 check(near(p1Sum.next12 + p2Sum.next12, s.next12) && near(p1Sum.depreciableCost + p2Sum.depreciableCost, s.depreciableCost), "project metrics add up to the portfolio");
@@ -138,13 +150,15 @@ for (const sc of saved) {
   if (names.has(sc.name)) fail(`scenarios.json: duplicate name "${sc.name}"`);
   names.add(sc.name);
   const models = F.buildModels(sc, open, realCtx);
-  const months = F.forecastMonths(models, realCtx.asOfMi, 60);
+  const months = F.forecastMonths(models, realCtx.asOfMi, F.forecastHorizon([models, realBase], realCtx.asOfMi));
   if (!months.every(m => Number.isFinite(m.total))) fail(`scenario "${sc.name}" produced a non-finite value`);
 }
 const allPlus = saved.find(sc => sc.name === "All classes +10% cost");
 if (allPlus) {
-  const a = F.summarize(F.buildModels(allPlus, open, realCtx), F.forecastMonths(F.buildModels(allPlus, open, realCtx), realCtx.asOfMi, 60), null);
-  const b = F.summarize(realBase, F.forecastMonths(realBase, realCtx.asOfMi, 60), null);
+  const plusModels = F.buildModels(allPlus, open, realCtx);
+  const RH = F.forecastHorizon([plusModels, realBase], realCtx.asOfMi);
+  const a = F.summarize(plusModels, F.forecastMonths(plusModels, realCtx.asOfMi, RH), null);
+  const b = F.summarize(realBase, F.forecastMonths(realBase, realCtx.asOfMi, RH), null);
   check(near(a.depreciableCost, b.depreciableCost * 1.1, 0.05), "saved +10% scenario raises total cost by exactly 10%");
 }
 
