@@ -27,6 +27,7 @@ jobs:
         run: |
           node test_calc.js
           node test_cip_data.js
+          node test_forecast.js
 
       - name: Commit and push if the data changed
         run: |

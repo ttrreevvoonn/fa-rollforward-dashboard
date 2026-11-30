@@ -1,0 +1,36 @@
+{
+  "scenarios": [
+    {
+      "name": "All classes +10% cost",
+      "description": "Every open CIP project finishes 10% over its cost to date.",
+      "adjustments": [
+        { "type": "cost_pct", "scope": "All classes", "value": 10 }
+      ],
+      "projectOverrides": {}
+    },
+    {
+      "name": "Leasehold +10% cost",
+      "description": "Only Leasehold Improvements projects run 10% over.",
+      "adjustments": [
+        { "type": "cost_pct", "scope": "Leasehold Improvements", "value": 10 }
+      ],
+      "projectOverrides": {}
+    },
+    {
+      "name": "Software delayed 3 months",
+      "description": "Capitalized Software projects go live 3 months later than planned.",
+      "adjustments": [
+        { "type": "delay_months", "scope": "Capitalized Software", "value": 3 }
+      ],
+      "projectOverrides": {}
+    },
+    {
+      "name": "Leasehold 15-year life",
+      "description": "Leasehold improvements are depreciated over 180 months instead of the current life.",
+      "adjustments": [
+        { "type": "life_months", "scope": "Leasehold Improvements", "value": 180 }
+      ],
+      "projectOverrides": {}
+    }
+  ]
+}

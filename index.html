@@ -35,12 +35,74 @@
   .legend { font-size:12px; color:var(--muted); margin-bottom:6px; }
   .dot { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 4px 0 12px; }
   #msg { color:var(--bad); font-size:13px; }
+
+  /* ---- tabs ---- */
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:16px; }
+  .tab { font:inherit; font-size:14px; padding:9px 16px; border:0; background:none; color:var(--muted); cursor:pointer;
+         border-bottom:2px solid transparent; margin-bottom:-1px; }
+  .tab:hover { color:var(--ink); }
+  .tab.active { color:var(--ink); font-weight:650; border-bottom-color:var(--add); }
+
+  /* ---- forecast tab ---- */
+  #tab-forecast {
+    --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --series-4:#f2a600;
+    --series-5:#ee7fac; --series-6:#008a17; --series-7:#6a4ce2; --series-8:#ec4647;
+    --grid:#e7e7e7; --axis:#c2c2c2; --ink2:#666666;
+  }
+  .btn { font:inherit; font-size:13px; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); cursor:pointer; }
+  .btn:hover { background:#f2f4f7; }
+  .btn.primary { background:var(--add); border-color:var(--add); color:#fff; }
+  .btn.primary:hover { background:#2459c7; }
+  .fc-spacer { flex:1; }
+  .fc-asof { font-size:12px; color:var(--muted); }
+  .fc-fields { display:grid; grid-template-columns:1fr 2fr; gap:12px; margin-bottom:12px; }
+  .fc-fields label { display:flex; flex-direction:column; font-size:12px; color:var(--muted); gap:4px; }
+  input[type=text], input[type=number], input[type=month] { font:inherit; font-size:13px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; color:var(--ink); }
+  #fc-proj input[type=number] { width:105px; text-align:right; }
+  #fc-proj input[type=month] { width:135px; }
+  #fc-proj th, #fc-proj td { padding:7px 6px; }
+  .adj-value { width:110px; }
+  .adj-unit { font-size:12px; color:var(--muted); }
+  #fc-adj { margin-bottom:10px; }
+  .tile .delta { font-size:12px; color:var(--muted); margin-top:4px; }
+  .fc-chart svg { width:100%; height:auto; display:block; }
+  .fc-chart .grid { stroke:var(--grid); stroke-width:1; }
+  .fc-chart .axis { stroke:var(--axis); stroke-width:1; }
+  .fc-chart .tick { fill:var(--ink2); font-size:11px; font-family:inherit; }
+  .fc-chart .baseline-total { stroke:var(--ink); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  .fc-chart .cross { stroke:var(--axis); stroke-width:1; }
+  .fc-wrap { position:relative; }
+  .fc-tip { position:absolute; z-index:5; pointer-events:none; background:#fff; border:1px solid var(--line); border-radius:8px;
+            padding:8px 10px; box-shadow:0 4px 14px rgba(16,24,40,.12); font-size:12px; min-width:230px; }
+  .fc-tip[hidden] { display:none; }
+  .tip-head { font-weight:650; margin-bottom:4px; }
+  .tip-row { display:grid; grid-template-columns:14px auto 1fr; gap:6px; align-items:center; padding:1px 0; }
+  .tip-key { width:12px; height:3px; border-radius:2px; }
+  .tip-val { text-align:right; font-variant-numeric:tabular-nums; }
+  .tip-val.strong { font-weight:700; }
+  .tip-label { color:var(--muted); }
+  .fc-key { display:inline-flex; align-items:center; margin-right:14px; }
+  .fc-key .sw { width:10px; height:10px; border-radius:2px; margin-right:5px; }
+  .fc-key .ln { width:16px; height:0; border-top:2px solid var(--ink); margin-right:5px; }
+  details summary { cursor:pointer; font-weight:600; font-size:14px; }
+  #fc-json { width:100%; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .fc-actions { display:flex; gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  .fc-actions a { font-size:13px; }
+  .bad-text { color:var(--bad); }
 </style>
 </head>
 <body>
 <main>
   <h1>Fixed Asset Roll-Forward</h1>
   <div class="sub">Practice project &middot; all data is fake &middot; straight-line, full-month convention</div>
+
+  <div id="msg"></div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" id="tabbtn-roll" role="tab" type="button">Roll-forward</button>
+    <button class="tab" id="tabbtn-forecast" role="tab" type="button">Forecast depreciation</button>
+  </nav>
+
+  <div id="tab-roll">
 
   <div class="bar">
     <label>Fiscal year: <select id="year"></select></label>
@@ -53,8 +115,6 @@
       <input type="file" id="cipfile" accept=".csv">
     </label>
   </div>
-  <div id="msg"></div>
-
   <div class="tiles" id="tiles"></div>
 
   <div class="card" id="chart-card">
@@ -79,13 +139,19 @@
     <div class="legend" id="cip-note"></div>
     <table id="cip"></table>
   </div>
+  </div><!-- /tab-roll -->
+
+  <div id="tab-forecast" hidden></div>
 </main>
 
 <script src="calc.js"></script>
+<script src="forecast.js"></script>
+<script src="forecast-ui.js"></script>
 <script>
 const fmt = n => n.toLocaleString("en-US", { style:"currency", currency:"USD", maximumFractionDigits:0 });
 let assets = [];
 let cipLines = [];
+let savedScenarios = [];
 
 function setupYears() {
   // Years come from the assets AND the CIP cost lines: a year can have CIP spend
@@ -220,16 +286,38 @@ function load(text) {
     document.getElementById("msg").textContent = "";
     setupYears();
     render();
+    refreshForecast();
   } catch (e) {
     document.getElementById("msg").textContent = "Could not read that CSV: " + e.message;
   }
 }
 
+function refreshForecast() {
+  try { ForecastUI.init(assets, cipLines, savedScenarios); }
+  catch (e) { document.getElementById("msg").textContent = "Could not build the forecast tab: " + e.message; }
+}
+
+// ---- tabs: "Roll-forward" and "Forecast depreciation" (#forecast in the address) ----
+function showTab(name) {
+  const fc = name === "forecast";
+  document.getElementById("tab-roll").hidden = fc;
+  document.getElementById("tab-forecast").hidden = !fc;
+  document.getElementById("tabbtn-roll").classList.toggle("active", !fc);
+  document.getElementById("tabbtn-forecast").classList.toggle("active", fc);
+  document.getElementById("tabbtn-roll").setAttribute("aria-selected", String(!fc));
+  document.getElementById("tabbtn-forecast").setAttribute("aria-selected", String(fc));
+  if (location.hash !== (fc ? "#forecast" : "")) history.replaceState(null, "", fc ? "#forecast" : location.pathname + location.search);
+}
+document.getElementById("tabbtn-roll").onclick = () => showTab("roll");
+document.getElementById("tabbtn-forecast").onclick = () => showTab("forecast");
+window.addEventListener("hashchange", () => showTab(location.hash === "#forecast" ? "forecast" : "roll"));
+showTab(location.hash === "#forecast" ? "forecast" : "roll");
+
 function loadCip(text) {
   try {
     cipLines = parseCipCsv(text);
     document.getElementById("msg").textContent = "";
-    if (assets.length) { setupYears(); render(); }
+    if (assets.length) { setupYears(); render(); refreshForecast(); }
   } catch (e) {
     document.getElementById("msg").textContent = "Could not read that CIP CSV: " + e.message;
   }
@@ -241,6 +329,8 @@ const getText = path => fetch(path + "?t=" + Date.now()).then(r => { if (!r.ok) 
 // Load the sample data. This works on GitHub Pages or a local server.
 getText("data/cip_projects.csv").catch(() => "")   // no CIP file: just no CIP view
   .then(t => { if (t) cipLines = parseCipCsv(t); })
+  .then(() => getText("data/scenarios.json").catch(() => ""))   // saved forecast scenarios (optional)
+  .then(t => { if (t) { try { savedScenarios = parseScenariosJson(t); } catch (e) { savedScenarios = []; } } })
   .then(() => getText("data/assets.csv"))
   .then(load)
   .catch(() => {

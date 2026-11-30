@@ -195,5 +195,5 @@ function topAdditions(assets, year, cls, limit = 10) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { parseCsv, rollForward, topAdditions, parseCipCsv, cipRollForward };
+  module.exports = { parseCsv, rollForward, topAdditions, parseCipCsv, cipRollForward, monthIndex, accum };
 }
