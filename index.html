@@ -229,7 +229,8 @@ function loadCip(text) {
   }
 }
 
-const getText = path => fetch(path).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
+// ?t=... stops the browser from showing an old copy after the data updates
+const getText = path => fetch(path + "?t=" + Date.now()).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
 
 // Load the sample data. This works on GitHub Pages or a local server.
 getText("data/cip_projects.csv").catch(() => "")   // no CIP file: just no CIP view

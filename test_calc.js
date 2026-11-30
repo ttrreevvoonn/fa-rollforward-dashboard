@@ -5,8 +5,11 @@ const { parseCsv, rollForward, topAdditions } = require("./calc.js");
 
 const assets = parseCsv(fs.readFileSync("data/assets.csv", "utf8"));
 let failed = false;
+// Check every year that has data (the scheduled update can add new years)
+const years = assets.map(a => Math.floor(a.inMi / 12));
+const FIRST_YEAR = Math.min(...years), LAST_YEAR = Math.max(...years);
 
-for (let year = 2021; year <= 2025; year++) {
+for (let year = FIRST_YEAR; year <= LAST_YEAR; year++) {
   const { total, tiesOut } = rollForward(assets, year);
   const cost = total.begCost + total.additions - total.disposals;
   console.log(
@@ -17,7 +20,7 @@ for (let year = 2021; year <= 2025; year++) {
 }
 
 // Every class must tie out on its own, not just the total
-for (let year = 2021; year <= 2025; year++) {
+for (let year = FIRST_YEAR; year <= LAST_YEAR; year++) {
   for (const r of rollForward(assets, year).rows) {
     if (!r.tiesOut) {
       console.log(`${year}: ${r.cls} does not tie out`);
@@ -27,7 +30,7 @@ for (let year = 2021; year <= 2025; year++) {
 }
 
 // Top 10 additions: right year, sorted largest first, max 10, matches Additions
-for (let year = 2021; year <= 2025; year++) {
+for (let year = FIRST_YEAR; year <= LAST_YEAR; year++) {
   for (const cls of ["All classes", ...new Set(assets.map(a => a.cls))]) {
     const top = topAdditions(assets, year, cls, 10);
     const pool = assets.filter(a => Math.floor(a.inMi / 12) === year && (cls === "All classes" || a.cls === cls));
@@ -42,7 +45,7 @@ for (let year = 2021; year <= 2025; year++) {
   }
 }
 // With all classes, the top-10 list can never exceed the year's total additions
-for (let year = 2021; year <= 2025; year++) {
+for (let year = FIRST_YEAR; year <= LAST_YEAR; year++) {
   const sum = topAdditions(assets, year, "All classes", 10).reduce((s, a) => s + a.cost, 0);
   if (sum > rollForward(assets, year).total.additions + 0.01) {
     console.log(`${year}: top 10 additions exceed total additions`);
@@ -51,7 +54,7 @@ for (let year = 2021; year <= 2025; year++) {
 }
 
 // Beginning balance of year N must equal ending balance of year N-1
-for (let year = 2022; year <= 2025; year++) {
+for (let year = FIRST_YEAR + 1; year <= LAST_YEAR; year++) {
   const prev = rollForward(assets, year - 1).total;
   const cur = rollForward(assets, year).total;
   if (Math.abs(prev.endCost - cur.begCost) > 0.01 || Math.abs(prev.endAD - cur.begAD) > 0.01) {

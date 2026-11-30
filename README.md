@@ -15,6 +15,8 @@ and checks that it ties out.
 | `data/assets.csv` | Fake asset register (subledger listing). Assets created from a CIP project carry its `cip_project_id` |
 | `data/cip_projects.csv` | Fake CIP cost detail by project. `cip_in_service_date` is blank while a project is still open |
 | `scripts/generate_data.py` | Regenerates the fake data |
+| `scripts/append_transaction.py` | Adds fake transactions (CIP spend, new projects, placed-in-service) to the data |
+| `.github/workflows/update-data.yml` | Scheduled GitHub Action: adds fake transactions, runs the tests, commits the data |
 | `test_calc.js` | Checks the roll-forward ties out for every year |
 | `test_cip_data.js` | Checks the fake CIP data matches the subledger (cost, class, in-service date) |
 
@@ -47,3 +49,19 @@ node test_cip_data.js
 2. Switch to a half-month or mid-month convention
 3. Add a CIP (construction in progress) class
 4. Add a table of the largest additions for the year
+
+## Automatic data updates (practice)
+
+A GitHub Actions workflow adds fake transactions on a schedule (every 6
+hours, UTC), runs both tests, and commits the changed CSVs. If a test
+fails, nothing is committed.
+
+- Try it now: GitHub -> Actions tab -> "Update practice data" -> Run workflow.
+- Change how often it runs: edit the `cron` line in `.github/workflows/update-data.yml`.
+- To publish the dashboard: Settings -> Pages -> deploy from the `main` branch.
+  Each data commit republishes the page.
+- Running `scripts/generate_data.py` rebuilds the data from scratch and
+  erases the added transactions.
+- GitHub pauses scheduled workflows in a public repo after about 60 days
+  with no repo activity. Re-enable it from the Actions tab if that happens.
+- Practice only: Pages from a free public repo is public. Never use real data.
