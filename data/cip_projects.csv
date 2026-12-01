@@ -120,21 +120,22 @@ CIP-010,Analytics data platform,Capitalized Software,2026-11-01,Third-party serv
 CIP-010,Analytics data platform,Capitalized Software,2026-11-01,Capitalized labor,17372.45,
 CIP-010,Analytics data platform,Capitalized Software,2026-11-01,Capitalized labor,26259.51,
 CIP-010,Analytics data platform,Capitalized Software,2026-11-01,Third-party services,27340.69,
-CIP-011,Warehouse buildout,Leasehold Improvements,2025-03-01,Soft costs,22655.69,
-CIP-011,Warehouse buildout,Leasehold Improvements,2025-04-01,Soft costs,44168.34,
-CIP-011,Warehouse buildout,Leasehold Improvements,2025-05-01,Soft costs,34362.07,
-CIP-011,Warehouse buildout,Leasehold Improvements,2025-06-01,Soft costs,40428.40,
-CIP-011,Warehouse buildout,Leasehold Improvements,2025-06-01,Construction costs,47002.31,
-CIP-011,Warehouse buildout,Leasehold Improvements,2025-07-01,Soft costs,33009.96,
-CIP-011,Warehouse buildout,Leasehold Improvements,2025-07-01,Construction costs,61547.59,
-CIP-011,Warehouse buildout,Leasehold Improvements,2025-08-01,Construction costs,70107.42,
-CIP-011,Warehouse buildout,Leasehold Improvements,2025-09-01,Construction costs,42614.44,
-CIP-011,Warehouse buildout,Leasehold Improvements,2025-10-01,Construction costs,49165.68,
-CIP-011,Warehouse buildout,Leasehold Improvements,2025-11-01,Construction costs,41352.30,
-CIP-011,Warehouse buildout,Leasehold Improvements,2025-12-01,Construction costs,82626.98,
-CIP-011,Warehouse buildout,Leasehold Improvements,2026-11-01,Construction costs,51650.37,
-CIP-011,Warehouse buildout,Leasehold Improvements,2026-11-01,Soft costs,41886.91,
-CIP-011,Warehouse buildout,Leasehold Improvements,2026-11-01,Soft costs,34672.90,
+CIP-010,Analytics data platform,Capitalized Software,2026-12-01,Third-party services,15417.01,
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-03-01,Soft costs,22655.69,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-04-01,Soft costs,44168.34,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-05-01,Soft costs,34362.07,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-06-01,Soft costs,40428.40,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-06-01,Construction costs,47002.31,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-07-01,Soft costs,33009.96,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-07-01,Construction costs,61547.59,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-08-01,Construction costs,70107.42,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-09-01,Construction costs,42614.44,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-10-01,Construction costs,49165.68,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-11-01,Construction costs,41352.30,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2025-12-01,Construction costs,82626.98,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2026-11-01,Construction costs,51650.37,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2026-11-01,Soft costs,41886.91,2026-12-01
+CIP-011,Warehouse buildout,Leasehold Improvements,2026-11-01,Soft costs,34672.90,2026-12-01
 CIP-012,New studio lot design,Leasehold Improvements,2025-10-01,Soft costs,19229.13,
 CIP-012,New studio lot design,Leasehold Improvements,2025-11-01,Construction costs,30032.94,
 CIP-012,New studio lot design,Leasehold Improvements,2025-12-01,Construction costs,52090.14,
@@ -142,3 +143,4 @@ CIP-012,New studio lot design,Leasehold Improvements,2026-11-01,Construction cos
 CIP-012,New studio lot design,Leasehold Improvements,2026-11-01,Soft costs,36025.56,
 CIP-012,New studio lot design,Leasehold Improvements,2026-11-01,Soft costs,21691.22,
 CIP-012,New studio lot design,Leasehold Improvements,2026-11-01,Soft costs,26905.72,
+CIP-013,Reception furniture,Furniture & Fixtures,2026-12-01,Soft costs,3649.75,
